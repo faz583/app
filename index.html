@@ -63,6 +63,12 @@ button:focus-visible, a:focus-visible, input:focus-visible + span { outline: 3px
 .q-ar { font-family: var(--f-q); direction: rtl; unicode-bidi: isolate; font-size: 1.7rem; line-height: 2.2; }
 .h-ar { font-family: var(--f-ar); direction: rtl; unicode-bidi: isolate; font-size: 1.35rem; line-height: 2; }
 .ref { font-weight: 700; font-size: .9rem; }
+.h-src { font-weight: 700; font-size: 1rem; color: var(--green); }
+.h-en, .h-ar { white-space: pre-line; }
+.sbox { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+details.coll { border-top: 1px solid var(--line); padding-top: 10px; }
+details.coll summary { font-weight: 700; cursor: pointer; padding: 6px 0; }
+.s-topic { margin: 4px 2px -8px; font-weight: 700; }
 .grade { font-size: .85rem; color: var(--muted); }
 .grade b { color: var(--green); }
 .num { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--green-soft); color: var(--green); font-weight: 700; font-size: .85rem; align-items: center; justify-content: center; flex: none; }
@@ -166,7 +172,8 @@ function shuffled(n, seed) { const a = Array.from({ length: n }, (_, i) => i); c
 function dayNum(d = new Date()) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
 function dayKey(d = new Date()) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function niceDate(d = new Date()) { return d.getDate() + " " + ["January","February","March","April","May","June","July","August","September","October","November","December"][d.getMonth()] + " " + d.getFullYear(); }
-function topicOfDay() { const n = TOPICS.length, dn = dayNum(); const cycle = Math.floor(dn / n); return TOPICS[shuffled(n, 7919 + cycle)[dn % n]]; }
+/* Today rotates through the 44 chosen topics (those with Quran ayat); the book topics are for browsing and search. */
+function topicOfDay() { const T = TOPICS.filter(t => !t.kind), n = T.length, dn = dayNum(); const cycle = Math.floor(dn / n); return T[shuffled(n, 7919 + cycle)[dn % n]]; }
 /* Pick PER_DAY hadith, one book after another, so a set draws on as many of the six books as the topic has. */
 function pick(h, seed, setNo) {
   const order = shuffled(h.length, seed);
@@ -193,13 +200,14 @@ function gradeHTML(h) {
   return `<div class="grade"><b>${esc(alb ? alb[1] : "Sahih")}</b> (Al-Albani).${rest ? " Other graders: " + rest + "." : ""}</div>`;
 }
 function hadithHTML(h, n) {
+  /* The book and number at the top; the full reference and the sunnah.com link at the end. */
+  const book = h.book || (h.ch ? "Chapter: " + h.ch : "");
   return `<section class="card hadith">
-    <div class="hhead"><div class="l">${n ? `<span class="num">${n}</span>` : ""}<span class="eyebrow">${esc(h.bn)}</span></div>
+    <div class="hhead"><div class="l">${n ? `<span class="num">${n}</span>` : ""}<div><div class="h-src">${esc(h.ref)}</div>${book ? `<div class="note">${esc(book)}</div>` : ""}</div></div>
       <button class="btn small" data-save="${esc(h.url)}" aria-pressed="${isSaved(h)}">${isSaved(h) ? "Saved" : "Save"}</button></div>
     ${S.arabic ? `<div class="h-ar" lang="ar">${esc(h.ar)}</div>` : ""}
-    <div>${esc(h.en)}</div>
-    <div class="ref"><a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.ref)}</a></div>
-    ${h.ch ? `<div class="note">Chapter: ${esc(h.ch)}</div>` : ""}
+    <div class="h-en">${esc(h.en)}</div>
+    <div class="ref">Reference: <a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.ref)}${h.book ? ", " + esc(h.book) : ""} (sunnah.com)</a></div>
     ${gradeHTML(h)}
   </section>`;
 }
@@ -224,10 +232,10 @@ function topicHTML(t, today) {
   <section class="card hero">
     <div class="eyebrow">${today ? "Topic for " + niceDate() : "Topic"}</div>
     <h1>${esc(t.t)}</h1>
-    <div class="note">${esc(t.sub)}. ${t.q.length} ayat and ${Math.min(PER_DAY, t.n)} hadith${t.n > PER_DAY ? `, from a pool of ${t.n}` : ""}.</div>
+    <div class="note">${esc(t.sub)}. ${t.q.length ? t.q.length + " ayat and " : ""}${Math.min(PER_DAY, t.n)} hadith${t.n > PER_DAY ? `, from ${t.n} in this ${t.kind ? "book" : "topic"}` : ""}.</div>
     ${today ? `<div class="note">${S.read.length} ${S.read.length === 1 ? "day" : "days"} read so far.</div>` : ""}
   </section>
-  ${ayatHTML(t)}
+  ${t.q.length ? ayatHTML(t) : ""}
   ${h ? picks.map((x, i) => hadithHTML(x, i + 1)).join("") : `<section class="card"><p class="note">Loading the hadith.</p></section>`}
   <section class="card">
     <div class="row">
@@ -247,14 +255,55 @@ function sourcesHTML() {
       <li>From the four Sunan, a hadith is included only if Al-Albani graded it Sahih and no listed grader called it weak. Hasan hadith are left out.</li>
       <li>Hadith are grouped by the chapter (kitab) the compiler placed them in. That is how each topic is chosen.</li>
       <li>The ayat shown with each topic were selected by Claude as relevant to the topic. That choice is a judgement, not a scholar's index.</li>
-      <li>Ayah text: King Fahd Glorious Quran Printing Complex, Madinah. Translation: Saheeh International. Hadith text and grades: the open hadith dataset by fawazahmed0, which follows sunnah.com numbering.</li>
+      <li>Ayah text: King Fahd Glorious Quran Printing Complex, Madinah. Translation: Saheeh International. Hadith text (English and Arabic), references and grades: sunnah.com. Al-Albani's grades for Jami at Tirmidhi, Sunan an Nasai and Sunan Ibn Majah: the open hadith dataset by fawazahmed0, which follows sunnah.com numbering, because sunnah.com's data gives Darussalam's grades for those three books.</li>
       <li>A single hadith is not a ruling. For a ruling, ask a qualified scholar.</li>
     </ul>
   </section>`;
 }
+/* ---------- search: a word index in data/search/<first letter>.json (word -> topic * 10000 + position) ---------- */
+const SEARCH = { q: "", codes: null, shown: 0, items: [], msg: "" };
+const sIdx = {};
+const STOPW = new Set("the and that his him for with was who are you not they from this have had when were will upon what then their there them she her one all which but has been would narrated said may peace blessings ibn bin abu".split(" "));
+async function sIndex(letter) { if (!sIdx[letter]) { try { sIdx[letter] = await getJSON("search/" + letter + ".json"); } catch (e) { sIdx[letter] = {}; } } return sIdx[letter]; }
+async function runSearch(q) {
+  const words = (q.toLowerCase().match(/[a-z][a-z']{2,}/g) || []).map(w => w.replace(/^'+|'+$/g, "").replace(/'s$/, "")).filter(w => w.length >= 3 && !STOPW.has(w));
+  if (!words.length) return { codes: null, msg: "Type at least one word of three letters or more (common words like \"the\" are not searched)." };
+  let set = null;
+  for (const w of words) {
+    const idx = await sIndex(w[0]), hit = new Set();
+    for (const k in idx) if (k.startsWith(w)) for (const c of idx[k]) hit.add(c);
+    set = set ? new Set([...set].filter(c => hit.has(c))) : hit;
+    if (!set.size) break;
+  }
+  const codes = [...set].sort((a, b) => a - b);
+  return { codes, msg: codes.length ? "" : "No hadith found with " + (words.length > 1 ? "all of these words." : "this word.") };
+}
+async function searchMore() {
+  const next = SEARCH.codes.slice(SEARCH.shown, SEARCH.shown + 20);
+  for (const c of next) { const tid = Math.floor(c / 10000), p = await pool(tid); SEARCH.items.push({ t: TOPICS.find(x => x.id === tid), h: p[c % 10000] }); }
+  SEARCH.shown += next.length;
+}
+function searchHTML() {
+  return `<section class="card"><h2>Search hadith</h2>
+    <form id="sForm" class="row" role="search"><input id="sBox" type="search" enterkeyhint="search" aria-label="Search words" placeholder="For example: patience, neighbour" value="${esc(SEARCH.q)}" class="sbox"><button class="btn primary">Search</button></form>
+    ${SEARCH.msg ? `<p class="note">${esc(SEARCH.msg)}</p>` : `<p class="note">Searches the English text of every hadith. A word also finds longer words that start with it, so "pray" finds "prayer".</p>`}
+    ${SEARCH.codes && SEARCH.codes.length ? `<p class="note"><b>${SEARCH.codes.length}</b> hadith found. Showing ${SEARCH.shown}.</p>` : ""}
+  </section>
+  ${SEARCH.items.map(x => `<div class="note s-topic">Topic: ${esc(x.t ? x.t.t : "")}</div>` + hadithHTML(x.h, 0)).join("")}
+  ${SEARCH.codes && SEARCH.shown < SEARCH.codes.length ? `<section class="card"><button class="btn" id="sMore">Show more results</button></section>` : ""}`;
+}
+const COLL = [["bukhari", "Sahih al Bukhari"], ["muslim", "Sahih Muslim"], ["abudawud", "Sunan Abu Dawud"], ["tirmidhi", "Jami at Tirmidhi"], ["nasai", "Sunan an Nasai"], ["ibnmajah", "Sunan Ibn Majah"]];
 function topicsHTML() {
-  return `<section class="card"><div class="eyebrow">${TOPICS.length} topics</div><h2>Choose a topic</h2>
-    <div class="tlist">${TOPICS.map(t => `<button data-topic="${t.id}"><b>${esc(t.t)}</b><span>${esc(t.sub)}</span><span>${t.q.length} ayat · ${t.n} hadith</span></button>`).join("")}</div></section>`;
+  const chosen = TOPICS.filter(t => !t.kind), books = TOPICS.filter(t => t.kind);
+  const total = TOPICS.reduce((s, t) => s + t.n, 0);
+  const btn = t => `<button data-topic="${t.id}"><b>${esc(t.t)}</b><span>${esc(t.sub)}</span><span>${t.q.length ? t.q.length + " ayat · " : ""}${t.n} hadith</span></button>`;
+  return `${searchHTML()}
+  <section class="card"><div class="eyebrow">${chosen.length} topics</div><h2>Choose a topic</h2>
+    <div class="tlist">${chosen.map(btn).join("")}</div></section>
+  ${books.length ? `<section class="card"><div class="eyebrow">${books.length} more books · ${total} hadith in all</div><h2>All other books</h2>
+    <p class="note">Every other book of the six collections, named as on sunnah.com, with every hadith that passes the rules.</p>
+    ${COLL.map(([c, name]) => { const list = books.filter(t => t.coll === c); return list.length ? `<details class="coll"><summary>${esc(name)} (${list.length} books)</summary><div class="tlist">${list.map(btn).join("")}</div></details>` : ""; }).join("")}
+  </section>` : ""}`;
 }
 function savedHTML() {
   if (!S.saved.length) return `<section class="card"><h2>Saved</h2><p class="note">Nothing saved yet. Tap Save on any hadith to keep it here. Saved hadith are kept on this device only.</p></section>`;
@@ -694,6 +743,15 @@ function bind(v) {
     save(); render();
   });
   v.querySelectorAll("[data-topic]").forEach(b => b.onclick = () => { openTopic = +b.dataset.topic; render(); window.scrollTo(0, 0); });
+  const sf = $("#sForm");
+  if (sf) sf.onsubmit = async (e) => {
+    e.preventDefault(); const box = $("#sBox"); const q = box.value.trim(); box.blur();
+    Object.assign(SEARCH, { q, codes: null, shown: 0, items: [], msg: "Searching." }); render();
+    try { const r = await runSearch(q); Object.assign(SEARCH, { codes: r.codes, msg: r.msg }); if (r.codes && r.codes.length) await searchMore(); }
+    catch (err) { SEARCH.msg = "The search could not be completed. Check your connection, then try again."; }
+    render();
+  };
+  const sm = $("#sMore"); if (sm) sm.onclick = async () => { sm.disabled = true; sm.textContent = "Loading."; try { await searchMore(); } catch (e) { toast("Could not load more. Check your connection."); } const y = window.scrollY; render(); window.scrollTo(0, y); };
   v.querySelectorAll("[data-more]").forEach(b => b.onclick = () => { S.sets = S.sets || {}; const k = b.dataset.more; const keep = {}; for (const x in S.sets) if (x.startsWith("t") || x === dayKey()) keep[x] = S.sets[x]; keep[k] = (keep[k] || 0) + 1; S.sets = keep; save(); render(); window.scrollTo(0, 0); });
   const mr = $("#markRead"); if (mr) mr.onclick = () => { const k = dayKey(); if (S.read.includes(k)) S.read = S.read.filter(x => x !== k); else S.read.push(k); save(); render(); };
   const at = $("#arToggle"); if (at) at.onclick = () => { S.arabic = !S.arabic; save(); render(); };
