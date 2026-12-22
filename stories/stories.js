@@ -6,6 +6,8 @@
   const KEY = "stories-state";
   const SOURCE = "From Stories of the Prophets by Sayyed Abul Hasan Ali Nadwi (UK Islamic Academy)";
   const PICTURES = { nuh: ["stories/scenes/parts.js", "stories/scenes/player.js", "stories/scenes/nuh.js"] };
+  /* band, ic (icons) and star come from index.html */
+  const ic = window.appIcon, star = window.appStar;
   const e = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let DATA = null, err = "", host = null, player = null, panel = "", loaded = {};
   let st = { story: 0, screen: 0, done: [], pics: false, reports: [] };
@@ -33,33 +35,48 @@
     if (document.getElementById("stories-css")) return;
     const s = document.createElement("style"); s.id = "stories-css";
     s.textContent = `
-.st-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.st-title{font-size:1.45rem;line-height:1.25;margin:0}
-.st-src{font-size:.85rem;color:var(--muted)}
+.st-card{padding:0;overflow:hidden;gap:0;scroll-margin-top:calc(8px + var(--safe-t))}
+.st-body{padding:18px;display:flex;flex-direction:column;gap:14px}
 .st-screen{touch-action:pan-y;user-select:text;-webkit-user-select:text}
-.st-text p{font-size:1.2rem;line-height:1.75;margin:0 0 .9em}
-.st-text h2{font-size:1.2rem;margin:0 0 .6em;color:var(--green)}
-.st-note{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
-.st-pic{border-radius:12px;overflow:hidden;background:#cfe3f0;aspect-ratio:380/300}
-.st-pic.big{aspect-ratio:auto;height:min(68vh,560px)}
-.st-cap{font-size:.85rem;color:var(--muted);margin-top:6px}
-.st-plain{height:10px;border-radius:12px;background:linear-gradient(90deg,var(--green-soft),var(--gold-soft))}
-.st-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.st-nav button{min-height:60px;font-size:1.1rem;border-radius:14px}
-.st-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.9rem;color:var(--muted)}
-.st-list button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-weight:700;font-size:1.02rem}
-.st-list button[aria-current="true"]{border:2px solid var(--green)}
-.st-list .tick{color:var(--green)}
-.st-auth summary{font-weight:700;cursor:pointer;font-size:1.05rem}
-.st-auth h3{font-size:1rem;margin:12px 0 6px}
-.st-auth li{margin-bottom:6px;line-height:1.55}
-.st-report textarea{width:100%;min-height:90px;font:inherit;font-size:1rem;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink)}
+.st-text p{font-family:var(--f-read);font-size:calc(1.19rem * var(--ts));line-height:1.7;margin:0 0 .9em;overflow-wrap:break-word}
+.st-text p:last-child{margin-bottom:0}
+.st-text h2{font-size:1.55rem;margin:0 0 .6em;color:var(--teal)}
+.st-note{font-size:.95rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.st-pic{overflow:hidden;background:#cfe3f0;aspect-ratio:380/300}
+.st-pic.big{aspect-ratio:auto;height:min(64vh,560px)}
+.st-under{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 18px;border-bottom:1px solid var(--line)}
+.st-cap{font-size:.88rem;line-height:1.4;color:var(--muted)}
+.st-under .btn{flex:none}
+.st-plain{position:relative;height:46px;overflow:hidden;background:linear-gradient(180deg,var(--b1),var(--b2))}
+.st-bar{display:flex;flex-direction:column;gap:8px}
+.st-bar .t{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.92rem;font-weight:600;color:var(--muted)}
+.st-line{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.st-line i{display:block;height:100%;border-radius:99px;background:var(--gold)}
+.st-chk{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink)}
+.st-chk input{width:22px;height:22px;margin:0;accent-color:var(--teal)}
+.st-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.92rem;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.st-src{font-size:.88rem;line-height:1.45;color:var(--muted)}
+.st-nav{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;position:sticky;bottom:calc(var(--nav) + var(--safe-b));z-index:5;background:var(--bg);padding:10px 0}
+.playing .st-nav{position:static}
+.st-list{gap:0}
+.st-list h2{margin-bottom:8px}
+.st-list button.s{width:100%;text-align:left;display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;border:0;border-top:1px solid var(--line);background:none;padding:10px 0;min-height:60px}
+.st-list button.s b.nm{font-family:var(--f-read);font-weight:600;font-size:1.06rem;line-height:1.3}
+.st-list button.s[aria-current="true"] b.nm{color:var(--teal)}
+.st-list .sub{display:block;font-size:.88rem;color:var(--muted);font-weight:400}
+.st-list .tick{color:var(--teal);font-weight:600;font-size:.88rem;display:flex;align-items:center;gap:4px}
+.st-list .tick svg.i{width:18px;height:18px}
+.st-auth h3{font-size:1.02rem;margin:14px 0 6px}
+.st-auth ul,.st-auth ol{margin:0;padding-left:1.3em}
+.st-auth li{margin-bottom:8px;line-height:1.55;font-family:var(--f-read);overflow-wrap:anywhere}
+.st-report textarea{width:100%;min-height:100px;font:inherit;font-size:1rem;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 8px;background:var(--bg);color:var(--ink)}
 `;
     document.head.appendChild(s);
   }
 
   function render(container) {
     host = container; css(); stopPicture();
+    if (err || !DATA) window.band({ title: "Stories", sub: "Stories of the Prophets" });
     if (err) { host.innerHTML = `<section class="card"><p>${e(err)}</p><div class="row"><button class="btn primary" id="stRetry">Try again</button></div></section>`; host.querySelector("#stRetry").onclick = () => { err = ""; render(host); }; return; }
     if (!DATA) {
       host.innerHTML = `<section class="card"><p class="note">Loading the stories.</p></section>`;
@@ -71,45 +88,42 @@
     const sc = s.screens[st.screen], last = st.screen === n - 1, si = DATA.stories.indexOf(s);
     if (last && !st.done.includes(s.id)) st.done.push(s.id);
     save();
-    const picsOnly = st.pics && hasPics(s);
-    let h = `<section class="card">
-      <div class="st-top"><div class="eyebrow">Story ${si + 1} of ${DATA.stories.length}</div>
-        <div class="row"><button class="btn small" id="stList">Story list</button>
-        <label class="row note" style="gap:6px"><input type="checkbox" id="stPics" ${st.pics ? "checked" : ""}> Pictures only</label></div></div>
-      <h1 class="st-title">${e(s.title)}</h1>
-      <div class="st-src">${e(SOURCE)}, pages ${e(s.source.pages)}.</div>
-    </section>`;
-    if (panel === "list") h += listHTML();
-    h += `<section class="card st-screen" id="stScreen">`;
-    if (hasPics(s)) h += `<div><div class="st-pic${picsOnly ? " big" : ""}" id="stPic"></div><div class="st-cap" id="stCap"></div><div class="row" style="margin-top:6px"><button class="btn small" id="stReplay">Play again</button></div></div>`;
-    else h += `<div class="st-plain" aria-hidden="true"></div>`;
+    const pics = hasPics(s), picsOnly = st.pics && pics;
+    window.band({ title: s.title, sub: `Story ${si + 1} of ${DATA.stories.length}`, left: `<button class="round" id="stList" aria-expanded="${panel === "list"}">${ic("list")} Story list</button>` });
+    let h = panel === "list" ? listHTML() : "";
+    h += `<section class="st-bar"><div class="t"><span>Screen ${st.screen + 1} of ${n}</span>${pics ? `<label class="st-chk"><input type="checkbox" id="stPics" ${st.pics ? "checked" : ""}> Pictures only</label>` : ""}</div>
+      <div class="st-line" aria-hidden="true"><i style="width:${Math.round((st.screen + 1) / n * 100)}%"></i></div></section>`;
+    h += `<section class="card st-card st-screen" id="stScreen">`;
+    if (pics) h += `<div class="st-pic${picsOnly ? " big" : ""}" id="stPic"></div><div class="st-under"><div class="st-cap" id="stCap"></div><button class="btn" id="stReplay">Play again</button></div>`;
+    else h += `<div class="st-plain" aria-hidden="true"><div class="tiles"></div></div>`;
+    h += `<div class="st-body">`;
     if (!picsOnly) {
       h += `<div class="st-text">${sc.heading ? `<h2>${e(sc.heading)}</h2>` : ""}${sc.paragraphs.map(p => `<p>${e(p)}</p>`).join("")}</div>`;
       if (sc.note) h += `<div class="st-note">${e(sc.note)}</div>`;
-    } else if (st.pics && !hasPics(s)) h += `<p class="note">This story has no pictures yet.</p>`;
-    h += `<div class="st-meta"><span>Screen ${st.screen + 1} of ${n}${sc.page ? ", book page " + sc.page : ""}</span><button class="btn small" id="stReport">Report</button></div>`;
-    if (panel === "report") h += `<div class="st-report"><label class="note" for="stNote">Your note about this screen (kept on this device only)</label><textarea id="stNote"></textarea><div class="row" style="margin-top:6px"><button class="btn primary small" id="stSave">Save note</button><button class="btn small" id="stCancel">Cancel</button></div></div>`;
-    h += `</section>`;
-    h += `<div class="st-nav"><button class="btn" id="stPrev" ${si === 0 && st.screen === 0 ? "disabled" : ""}>Previous</button><button class="btn primary" id="stNext" ${last && si === DATA.stories.length - 1 ? "disabled" : ""}>Next</button></div>`;
+    }
+    h += `<div class="st-meta"${picsOnly ? ` style="border:0;padding:0"` : ""}><span>${sc.page ? "Book page " + sc.page : ""}</span><button class="btn quiet" id="stReport">Report a mistake</button></div>`;
+    if (panel === "report") h += `<div class="st-report"><label class="note" for="stNote">Your note about this screen (kept on this device only)</label><textarea id="stNote"></textarea><div class="row"><button class="btn primary" id="stSave">Save note</button><button class="btn" id="stCancel">Cancel</button></div></div>`;
+    h += `<div class="st-src">${e(SOURCE)}, pages ${e(s.source.pages)}.</div></div></section>`;
+    h += `<div class="st-nav"><button class="btn big" id="stPrev" ${si === 0 && st.screen === 0 ? "disabled" : ""}>${ic("back")} Previous</button><button class="btn primary big" id="stNext" ${last && si === DATA.stories.length - 1 ? "disabled" : ""}>${last && si < DATA.stories.length - 1 ? "Next story" : "Next"}</button></div>`;
     if (last) {
-      h += `<section class="card st-auth"><details><summary>Authenticity check</summary>
+      h += `<details class="card about st-auth" style="padding-top:6px;padding-bottom:10px"><summary>Authenticity check</summary>
         <p class="note">Status: ${e(s.status)}. Checked against the Quran (Saheeh International) and sahih hadith. Tap a reference to open it.</p>
         <h3>Authenticated</h3><ul>${s.authenticated.map(a => `<li>${linkRefs(a)}</li>`).join("")}</ul>
         <h3>Differences</h3><ol>${s.differences.map(a => `<li>${linkRefs(a)}</li>`).join("")}</ol>
         ${s.pending ? `<p class="note">${e(s.pending)}</p>` : ""}
-      </details></section>
-      <section class="card"><div class="row">
-        ${si > 0 ? `<button class="btn" id="stPrevStory">Previous story</button>` : ""}
-        ${si < DATA.stories.length - 1 ? `<button class="btn primary" id="stNextStory">Next story</button>` : `<p><b>You have finished all stories.</b></p>`}
-      </div></section>`;
+      </details>
+      ${si > 0 || si === DATA.stories.length - 1 ? `<section class="card">
+        ${si === DATA.stories.length - 1 ? `<h2>You have finished all stories</h2>` : ""}
+        ${si > 0 ? `<button class="btn wide" id="stPrevStory">Previous story</button>` : ""}
+      </section>` : ""}`;
     }
     host.innerHTML = h;
     bind(s, sc, si, n);
     if (hasPics(s)) showPicture(s);
   }
   function listHTML() {
-    return `<section class="card st-list"><h2>Story list</h2>${DATA.stories.map((x, i) => `<button data-story="${i}" aria-current="${i === st.story}"><span>${i + 1}. ${e(x.title)}</span><span class="tick">${st.done.includes(x.id) ? "&#10003; Finished" : ""}</span></button>`).join("")}
-      <div class="row"><button class="btn" id="stExport">Export reports (${st.reports.length})</button><button class="btn small" id="stClose">Close list</button></div></section>`;
+    return `<section class="card st-list"><h2>Story list</h2>${DATA.stories.map((x, i) => `<button class="s" data-story="${i}" aria-current="${i === st.story}"><span class="num">${star()}<b>${i + 1}</b></span><span><b class="nm">${e(x.title)}</b><span class="sub">${x.screens.length} screens${hasPics(x) ? ", with pictures" : ""}</span></span><span class="tick">${st.done.includes(x.id) ? ic("check") + "Finished" : ""}</span></button>`).join("")}
+      <div class="row" style="border-top:1px solid var(--line);padding-top:14px"><button class="btn" id="stExport">Copy my notes (${st.reports.length})</button><button class="btn" id="stClose">Close list</button></div></section>`;
   }
   function go(storyIdx, screenIdx) {
     st.story = storyIdx; st.screen = screenIdx; panel = ""; save(); render(host);
@@ -120,14 +134,14 @@
   function bind(s, sc, si, n) {
     const $ = q => host.querySelector(q);
     $("#stNext").onclick = next; $("#stPrev").onclick = prev;
-    $("#stList").onclick = () => { panel = panel === "list" ? "" : "list"; render(host); };
-    $("#stPics").onchange = ev => { st.pics = ev.target.checked; save(); render(host); };
+    document.getElementById("stList").onclick = () => { panel = panel === "list" ? "" : "list"; render(host); window.scrollTo(0, 0); };
+    if ($("#stPics")) $("#stPics").onchange = ev => { st.pics = ev.target.checked; save(); render(host); };
     $("#stReport").onclick = () => { panel = panel === "report" ? "" : "report"; render(host); if (panel === "report") $("#stNote") && host.querySelector("#stNote").focus(); };
-    if ($("#stSave")) $("#stSave").onclick = () => { const v = host.querySelector("#stNote").value.trim(); if (v) { st.reports.push({ story: s.id, title: s.title, screen: st.screen + 1, page: sc.page, note: v, date: new Date().toISOString().slice(0, 10) }); save(); tell("Note saved."); } panel = ""; render(host); };
+    if ($("#stSave")) $("#stSave").onclick = () => { const v = host.querySelector("#stNote").value.trim(); if (v) { st.reports.push({ story: s.id, title: s.title, screen: st.screen + 1, page: sc.page, note: v, date: window.dayKey() }); save(); tell("Note saved."); } panel = ""; render(host); };
     if ($("#stCancel")) $("#stCancel").onclick = () => { panel = ""; render(host); };
     if ($("#stClose")) $("#stClose").onclick = () => { panel = ""; render(host); };
     if ($("#stExport")) $("#stExport").onclick = () => {
-      if (!st.reports.length) { tell("No reports saved yet."); return; }
+      if (!st.reports.length) { tell("No notes saved yet."); return; }
       const txt = "Stories reports\n\n" + st.reports.map(r => `${r.title}, screen ${r.screen}${r.page ? ", book page " + r.page : ""} (${r.date}):\n${r.note}`).join("\n\n");
       if (typeof window.copyText === "function") window.copyText(txt); else { try { navigator.clipboard.writeText(txt).then(() => tell("Copied.")); } catch (x) { tell("Could not copy."); } }
     };

@@ -5,150 +5,292 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Hadith Quran">
-<meta name="theme-color" content="#f5f3ec" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111a17" media="(prefers-color-scheme: dark)">
-<title>Hadith &amp; Quran</title>
+<meta name="apple-mobile-web-app-title" content="Quran &amp; Hadith">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#073640">
+<title>Quran &amp; Hadith</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon/icon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Nastaliq+Urdu&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Literata:ital,opsz,wght@0,7..72,400..700&family=Marcellus&family=Noto+Nastaliq+Urdu&family=Scheherazade+New:wght@400;700&display=swap">
 <style>
-/* One column reader. Quran ayat sit on a tinted panel with a gold rule; hadith sit on plain cards. */
+/* The look: deep tile blue and gold, from the glazed tiles of Lahore and the opening pages of a mushaf.
+   The one picture is an arch on Today. Its moon follows the Hijri day, as seen from Auckland.
+   Marcellus for titles, Literata for reading, Figtree for buttons, the King Fahd Complex Hafs font for the Quran. */
 @font-face { font-family: "KFGQPC Hafs"; src: url("font/hafs.18.woff2") format("woff2"); font-display: swap; }
 :root {
-  --paper: #f5f3ec; --card: #ffffff; --ink: #1c2b26; --muted: #5c6b65; --line: #dcd9cc;
-  --green: #1f5c4a; --green-soft: #e4efe9; --gold: #b0892f; --gold-soft: #f6efd9;
-  --f-ui: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+  --bg: #F5F5F1; --card: #FFFFFF; --sunk: #EBEDE8; --ink: #11272E; --muted: #52646A; --line: #DBE0DB;
+  --teal: #0A5A66; --teal-ink: #FFFFFF; --teal-soft: #DDEDED;
+  --gold: #B4841A; --gold-ink: #75550B; --gold-soft: #FBF4E0; --gold-line: #D8B45A;
+  --b1: #0C6470; --b2: #062C37; --bar: #FFFFFF; --shadow: 0 1px 2px rgba(10,40,48,.05), 0 8px 22px rgba(10,40,48,.07);
+  --c1: #1D4E9E; --c2: #0B7A7A; --c3: #A63A5B; --c4: #2E7443; --c5: #96600A; --c6: #6B4394; --c7: #A5431F;
+  --f-ui: Figtree, -apple-system, "Segoe UI", system-ui, sans-serif;
+  --f-title: Marcellus, Literata, Georgia, serif;
+  --f-read: Literata, Georgia, "Times New Roman", serif;
   --f-ar: "Scheherazade New", "Amiri", "Geeza Pro", "Traditional Arabic", serif;
   --f-q: "KFGQPC Hafs", "Scheherazade New", "Amiri", serif;
   --f-ur: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif;
-  color-scheme: light;
+  --ts: 1; --nav: 62px; --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
 }
+/* The dark colours stand twice: once for the phone's own setting, once for the choice made in Settings. */
 @media (prefers-color-scheme: dark) {
-  :root { --paper: #111a17; --card: #18241f; --ink: #ecefe9; --muted: #a3b0aa; --line: #2b3a34;
-    --green: #7fcfb1; --green-soft: #1b2f28; --gold: #e0bd6a; --gold-soft: #2c2716; color-scheme: dark; }
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #08161B; --card: #0F232A; --sunk: #17313A; --ink: #E8EFEC; --muted: #9FB3B6; --line: #203C45;
+    --teal: #74CDD0; --teal-ink: #04242B; --teal-soft: #12373F;
+    --gold: #E2BC5E; --gold-ink: #EBCB7C; --gold-soft: #211F14; --gold-line: #8F7433;
+    --b1: #0A4A54; --b2: #041C24; --bar: #0C1E25; --shadow: none;
+    --c1: #8DB4F2; --c2: #6FD0CC; --c3: #F09BB4; --c4: #8CD09C; --c5: #E5B765; --c6: #C4A6EC; --c7: #F0A184;
+  }
 }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #08161B; --card: #0F232A; --sunk: #17313A; --ink: #E8EFEC; --muted: #9FB3B6; --line: #203C45;
+  --teal: #74CDD0; --teal-ink: #04242B; --teal-soft: #12373F;
+  --gold: #E2BC5E; --gold-ink: #EBCB7C; --gold-soft: #211F14; --gold-line: #8F7433;
+  --b1: #0A4A54; --b2: #041C24; --bar: #0C1E25; --shadow: none;
+  --c1: #8DB4F2; --c2: #6FD0CC; --c3: #F09BB4; --c4: #8CD09C; --c5: #E5B765; --c6: #C4A6EC; --c7: #F0A184;
+}
+:root[data-size="0"] { --ts: .9; } :root[data-size="2"] { --ts: 1.16; } :root[data-size="3"] { --ts: 1.34; }
+
 * { box-sizing: border-box; }
-html, body { min-height: 100%; }
-body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-ui); font-size: 16px; line-height: 1.55; -webkit-text-size-adjust: 100%; }
-.wrap { max-width: 720px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
-body.playing .wrap { padding-bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
-h1, h2, h3 { margin: 0; text-wrap: balance; }
-h1 { font-size: 1.6rem; line-height: 1.25; }
-h2 { font-size: 1.15rem; }
-button { font: inherit; color: inherit; cursor: pointer; }
-a { color: var(--green); }
-button:focus-visible, a:focus-visible, input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
-.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; }
-.brand { font-weight: 700; letter-spacing: .02em; }
-.brand small { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.tab { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: .9rem; }
-.tab[aria-pressed="true"] { background: var(--green); color: var(--paper); border-color: var(--green); }
-.stack { display: flex; flex-direction: column; gap: 16px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-.note { font-size: .85rem; color: var(--muted); }
-.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.btn { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 14px; font-weight: 700; }
-.btn.primary { background: var(--green); color: var(--paper); border-color: var(--green); }
-.btn.small { padding: 4px 10px; font-size: .85rem; }
-.btn.big { min-height: 52px; padding: 10px 18px; font-size: 1.05rem; border-radius: 12px; }
-.btn[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
-.btn.primary[aria-pressed="true"] { background: var(--green); border-color: var(--green); }
-.hero { border: 2px solid var(--green); }
-.ayat { background: var(--gold-soft); border: 1px solid var(--line); border-left: 5px solid var(--gold); }
-.ayah, .hadith { display: flex; flex-direction: column; gap: 8px; }
-.ayah + .ayah { border-top: 1px solid var(--line); padding-top: 14px; }
-.q-ar { font-family: var(--f-q); direction: rtl; unicode-bidi: isolate; font-size: 1.7rem; line-height: 2.2; }
-.h-ar { font-family: var(--f-ar); direction: rtl; unicode-bidi: isolate; font-size: 1.35rem; line-height: 2; }
-.ref { font-weight: 700; font-size: .9rem; }
-.h-src { font-weight: 700; font-size: 1rem; color: var(--green); }
-.h-en, .h-ar { white-space: pre-line; }
-.sbox { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
-details.coll { border-top: 1px solid var(--line); padding-top: 10px; }
-details.coll summary { font-weight: 700; cursor: pointer; padding: 6px 0; }
-.s-topic { margin: 4px 2px -8px; font-weight: 700; }
-.about-sum { font-weight: 700; cursor: pointer; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-details[open] > .src { margin-top: 10px; }
-.grade { font-size: .85rem; color: var(--muted); }
-.grade b { color: var(--green); }
-.num { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--green-soft); color: var(--green); font-weight: 700; font-size: .85rem; align-items: center; justify-content: center; flex: none; }
-.hhead { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
-.hhead .l { display: flex; gap: 10px; align-items: center; min-width: 0; }
-.tlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
-.tlist button { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
-.tlist button b { font-size: 1rem; }
-.tlist button span { font-size: .8rem; color: var(--muted); }
-.src { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 6px; font-size: .85rem; color: var(--muted); }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top, 0px)); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-weight: 700; z-index: 30; max-width: 90vw; }
 [hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 16px; line-height: 1.5; padding-bottom: calc(var(--nav) + 28px + var(--safe-b)); }
+body.playing { padding-bottom: calc(var(--nav) + 200px + var(--safe-b)); }
+/* Keeps the clock and battery readable when the page scrolls under them */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); background: #073640; z-index: 15; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--f-title); font-weight: 400; text-wrap: balance; }
+h2 { font-size: 1.4rem; line-height: 1.2; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+a { color: var(--teal); text-underline-offset: 3px; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+svg.i.f { fill: currentColor; stroke-width: 1; }
+.in { max-width: 680px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.stack { display: flex; flex-direction: column; gap: 16px; padding-top: 18px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- the band at the top of every tab ---------- */
+.band { position: relative; overflow: hidden; color: #FFFFFF; background: linear-gradient(180deg, var(--b1), var(--b2)); border-bottom: 3px double var(--gold-line); padding-top: var(--safe-t); }
+.tiles { position: absolute; inset: 0; opacity: .5; background-size: 46px 46px; background-position: center top;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23E2BC5E' stroke-width='1'%3E%3Cpath fill='%2314808A' fill-opacity='.55' d='M48 24l-7.03 7.03v9.94h-9.94L24 48l-7.03-7.03H7.03v-9.94L0 24l7.03-7.03V7.03h9.94L24 0l7.03 7.03h9.94v9.94z'/%3E%3Cpath stroke-opacity='.75' d='M36 24l-3.5 3.5v5h-5L24 36l-3.5-3.5h-5v-5L12 24l3.5-3.5v-5h5L24 12l3.5 3.5h5v5z'/%3E%3C/g%3E%3Ccircle cx='24' cy='24' r='2.4' fill='%23E2BC5E'/%3E%3C/svg%3E"); }
+.band.slim .tiles { opacity: .34; -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 100%); mask-image: linear-gradient(90deg, transparent 30%, #000 100%); }
+.band .in { position: relative; }
+.btop { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; }
+.brand { font-weight: 600; font-size: .95rem; }
+.round { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: rgba(4,28,36,.55); color: #FFFFFF; font-weight: 600; }
+.round .aa { font-family: var(--f-title); font-size: 1.15rem; line-height: 1; }
+.round.icon { padding: 0; width: 44px; }
+.slim h1 { font-size: 2.1rem; line-height: 1.1; }
+.slim .bsub { margin-top: 6px; color: rgba(255,255,255,.86); font-size: .95rem; max-width: 34em; }
+.slim .btxt { padding: 2px 0 20px; }
+.slim.deep .btxt { padding-bottom: 54px; }
+.arch { position: relative; max-width: 440px; margin: 0 auto; padding: 46px 44px 30px; text-align: center; }
+.arch > svg.frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.arch > div { position: relative; }
+.moon { width: 58px; height: 58px; display: block; margin: 0 auto 8px; }
+.hij { font-family: var(--f-title); font-size: 1.22rem; color: #F1D58D; line-height: 1.3; }
+.greg { font-size: .92rem; color: rgba(255,255,255,.84); }
+.arch h1 { font-size: 2.3rem; line-height: 1.08; margin: 16px 0 6px; overflow-wrap: break-word; }
+.arch .bsub { color: rgba(255,255,255,.88); font-family: var(--f-read); font-size: 1rem; line-height: 1.4; }
+.arch .cnt { margin-top: 12px; font-size: .92rem; font-weight: 600; color: #F1D58D; }
+
+/* ---------- pieces ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; box-shadow: var(--shadow); }
+.note { font-size: .92rem; color: var(--muted); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: 8px 16px; font-weight: 600; text-decoration: none; }
+.btn svg.i { width: 19px; height: 19px; }
+.btn.primary { background: var(--teal); color: var(--teal-ink); border-color: var(--teal); }
+.btn.soft { background: var(--teal-soft); border-color: transparent; color: var(--teal); }
+.btn.big { min-height: 54px; font-size: 1.05rem; border-radius: 14px; }
+.btn.wide { width: 100%; }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--teal); padding: 8px 6px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.ref { font-size: .92rem; font-weight: 600; }
+.ref a, .reflink { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-family: var(--f-read); font-weight: 600; font-size: .95rem; }
+.ref svg.i, .reflink svg.i { width: 15px; height: 15px; }
+
+/* Reading text: every size follows the text size chosen in Settings */
+.q-ar { font-family: var(--f-q); direction: rtl; unicode-bidi: isolate; font-size: calc(1.8rem * var(--ts)); line-height: 2.1; overflow-wrap: break-word; }
+.h-ar { font-family: var(--f-ar); direction: rtl; unicode-bidi: isolate; font-size: calc(1.5rem * var(--ts)); line-height: 2.05; white-space: pre-line; overflow-wrap: break-word; }
+.h-en { font-family: var(--f-read); font-size: calc(1.09rem * var(--ts)); line-height: 1.62; white-space: pre-line; overflow-wrap: break-word; }
+.q-en { font-family: var(--f-read); font-size: calc(1.06rem * var(--ts)); line-height: 1.6; overflow-wrap: break-word; }
+.ur { font-family: var(--f-ur); direction: rtl; unicode-bidi: isolate; font-size: calc(1.2rem * var(--ts)); line-height: 2.55; text-align: right; overflow-wrap: break-word; }
+
+/* The ayat panel: a gold ruled page inside the page */
+.ayat { background: var(--gold-soft); border: 1px solid var(--gold-line); box-shadow: inset 0 0 0 5px var(--gold-soft), inset 0 0 0 6px var(--gold-line); padding: 24px 22px; gap: 18px; }
+.orn { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--gold-ink); font-family: var(--f-title); font-size: 1.15rem; }
+.orn::before, .orn::after { content: ""; height: 1px; flex: 1; background: var(--gold-line); }
+.ayah { display: flex; flex-direction: column; gap: 10px; }
+.ayah + .ayah { border-top: 1px solid var(--gold-line); padding-top: 18px; }
+.ayat a { color: var(--gold-ink); }
+
+/* Hadith */
+.hhead { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.hhead .l { display: flex; gap: 12px; align-items: center; flex: 1; min-width: 0; }
+.hhead .l > div { flex: 1; min-width: 0; }
+.num { position: relative; width: 38px; height: 38px; flex: none; display: grid; place-items: center; font-weight: 700; font-size: .98rem; color: var(--gold-ink); }
+.num > svg { position: absolute; inset: 0; width: 38px; height: 38px; fill: var(--gold-soft); stroke: var(--gold-line); stroke-width: 1.4; }
+.num b { position: relative; }
+.h-src { font-family: var(--f-read); font-weight: 700; font-size: 1.05rem; line-height: 1.3; }
+.savebtn { flex: none; display: grid; justify-items: center; gap: 1px; min-width: 52px; min-height: 48px; padding: 4px; border: 0; background: none; color: var(--muted); font-size: .8rem; font-weight: 600; border-radius: 12px; }
+.savebtn[aria-pressed="true"] { color: var(--gold-ink); }
+.savebtn[aria-pressed="true"] svg.i { fill: var(--gold); stroke: var(--gold); }
+.later { border-radius: 12px; background: var(--teal-soft); padding: 12px 14px; font-size: .95rem; line-height: 1.45; }
+.later b { display: block; color: var(--teal); }
+.hfoot { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.grade { font-size: .92rem; color: var(--muted); }
+.grade b { color: var(--teal); }
+.more summary { cursor: pointer; font-size: .92rem; font-weight: 600; color: var(--teal); min-height: 34px; display: flex; align-items: center; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+mark { background: var(--gold-soft); color: inherit; box-shadow: 0 0 0 2px var(--gold-soft); border-radius: 2px; font-weight: 700; }
+
+/* The week: a gold star for each day read */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.week span { display: grid; justify-items: center; gap: 3px; font-size: .82rem; color: var(--muted); }
+.week svg { width: 32px; height: 32px; fill: var(--sunk); stroke: var(--line); stroke-width: 1.4; }
+.week .on svg { fill: var(--gold); stroke: var(--gold); }
+.week .now { color: var(--ink); font-weight: 700; }
+.week .now svg { stroke: var(--gold); }
+
+/* Topics */
+.search { margin-top: -56px; position: relative; z-index: 2; }
+.sform { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.sbox { width: 100%; min-width: 0; min-height: 48px; font: inherit; font-size: 1rem; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.group { display: flex; flex-direction: column; gap: 10px; }
+.group > h2 { display: flex; align-items: center; gap: 10px; }
+.gi { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--gc); color: var(--card); flex: none; }
+.tlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
+.tlist button { position: relative; text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 12px 14px 12px; display: flex; flex-direction: column; gap: 4px; min-height: 96px; box-shadow: var(--shadow); }
+.tlist b { font-family: var(--f-read); font-weight: 600; font-size: 1.04rem; line-height: 1.25; }
+.tlist span { font-size: .85rem; line-height: 1.35; color: var(--muted); }
+.tlist .n { margin-top: auto; padding-top: 4px; color: var(--gc, var(--teal)); font-weight: 600; }
+.tlist .today { border: 2px solid var(--gold); }
+.tlist .flag { align-self: flex-start; font-size: .8rem; font-weight: 700; color: var(--gold-ink); background: var(--gold-soft); border-radius: 99px; padding: 1px 9px; }
+details.coll { border-top: 1px solid var(--line); }
+details.coll summary, .about > summary { font-weight: 600; cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none; }
+details.coll summary::-webkit-details-marker, .about > summary::-webkit-details-marker { display: none; }
+details.coll summary::after, .about > summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-right: 6px; flex: none; }
+details.coll[open] summary::after, .about[open] > summary::after { transform: rotate(-135deg); }
+details.coll[open] { padding-bottom: 14px; }
+.s-topic { margin: 4px 2px -10px; font-weight: 600; color: var(--muted); font-size: .92rem; }
+.src { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 8px; font-size: .95rem; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
 
 /* ---------- Quran tab ---------- */
-.surahs { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
-.surahs button { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 0; min-height: 64px; }
-.surahs button[aria-pressed="true"] { border: 2px solid var(--green); background: var(--green-soft); }
-.surahs .ar { font-family: var(--f-ar); font-size: 1.4rem; line-height: 1.6; direction: rtl; }
-.surahs .en { font-size: .85rem; font-weight: 700; }
-.qhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.qhead .ar { font-family: var(--f-ar); font-size: 1.8rem; direction: rtl; }
-.qa { gap: 10px; content-visibility: auto; contain-intrinsic-size: auto 900px; }
-.qa.now { border: 2px solid var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
-.qa .q-ar { font-size: 2rem; line-height: 2.3; }
-.part { display: flex; flex-direction: column; gap: 2px; }
-.part + .part { border-top: 1px dashed var(--line); padding-top: 10px; }
-.lab { font-size: .75rem; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
-.ur { font-family: var(--f-ur); direction: rtl; unicode-bidi: isolate; font-size: 1.2rem; line-height: 2.5; text-align: right; }
-.saadi .ur { white-space: pre-line; font-size: 1.1rem; -webkit-user-select: text; user-select: text; }
-.sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.sw { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 52px; font-weight: 700; font-size: .95rem; background: var(--card); }
-.sw input { width: 24px; height: 24px; accent-color: var(--green); flex: none; margin: 0; }
-.sw.off { opacity: .55; }
-.player { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); border-top: 2px solid var(--green); padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); box-shadow: 0 -4px 18px rgba(0,0,0,.12); }
-.player .in { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
-.pnow { font-weight: 700; font-size: 1rem; text-align: center; }
-.prow { display: grid; grid-template-columns: 1fr 1.3fr 1fr 1fr; gap: 8px; }
-.prow button { min-height: 64px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); font-weight: 700; font-size: 1.05rem; padding: 6px; }
-.prow .main { background: var(--green); color: var(--paper); border-color: var(--green); font-size: 1.15rem; }
-.pnote { font-size: .8rem; color: var(--muted); text-align: center; }
+.surahs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.surahs button { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 8px 4px 10px; display: flex; flex-direction: column; align-items: center; min-height: 78px; }
+.surahs button[aria-pressed="true"] { border: 2px solid var(--gold); background: var(--gold-soft); }
+.surahs .ar { font-family: var(--f-ar); font-size: 1.5rem; line-height: 1.6; direction: rtl; }
+.surahs .en { font-family: var(--f-read); font-size: .88rem; font-weight: 600; text-align: center; }
+.cart { text-align: center; }
+.cart .ar { font-family: var(--f-ar); font-weight: 700; font-size: 2.6rem; line-height: 1.55; direction: rtl; }
+.cart h2 { font-family: var(--f-read); font-weight: 600; font-size: 1.35rem; }
+.qa { gap: 14px; content-visibility: auto; contain-intrinsic-size: auto 900px; scroll-margin-top: calc(12px + var(--safe-t)); }
+.qa.now { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-line); }
+.qa .q-ar { font-size: calc(2.05rem * var(--ts)); line-height: 2.1; }
+.qbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qbtns .btn { min-height: 52px; padding: 8px 10px; }
+.part { display: flex; flex-direction: column; gap: 4px; }
+.part + .part { border-top: 1px solid var(--line); padding-top: 12px; }
+.lab { font-size: .85rem; color: var(--muted); font-weight: 600; }
+.taf .q-en { color: var(--ink); font-size: calc(1rem * var(--ts)); }
+.saadi .ur { white-space: pre-line; font-size: calc(1.12rem * var(--ts)); -webkit-user-select: text; user-select: text; }
+.sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 14px; }
+.sw { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 52px; font-weight: 600; font-size: .96rem; background: var(--card); }
+.sw input { width: 24px; height: 24px; accent-color: var(--teal); flex: none; margin: 0; }
+.sw.off { opacity: .6; }
+.sw .note { font-weight: 400; font-size: .85rem; }
+
+/* ---------- player, above the bottom buttons ---------- */
+.player { position: fixed; left: 0; right: 0; bottom: calc(var(--nav) + var(--safe-b)); z-index: 20; background: var(--card); border-top: 2px solid var(--gold); box-shadow: 0 -8px 24px rgba(4,28,36,.16); }
+.player .in { padding-top: 10px; padding-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+.pnow { font-weight: 600; font-size: .98rem; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+.prow { display: grid; grid-template-columns: 1fr 1.4fr 1fr 1fr; gap: 8px; }
+.prow button { min-height: 62px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); font-weight: 600; font-size: .9rem; padding: 6px 2px; display: grid; justify-items: center; align-content: center; gap: 2px; }
+.prow .main { background: var(--teal); color: var(--teal-ink); border-color: var(--teal); }
+.pnote { font-size: .85rem; color: var(--muted); text-align: center; line-height: 1.35; }
+
+/* ---------- bottom buttons ---------- */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--bar); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
+.tabs .in { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-left: max(4px, env(safe-area-inset-left, 0px)); padding-right: max(4px, env(safe-area-inset-right, 0px)); }
+.tab { height: var(--nav); border: 0; background: none; padding: 7px 0 6px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.tab span.p { display: grid; place-items: center; width: 54px; height: 28px; border-radius: 99px; }
+.tab[aria-current="page"] { color: var(--teal); }
+.tab[aria-current="page"] span.p { background: var(--teal); color: var(--teal-ink); }
+
+/* ---------- settings ---------- */
+.sheetwrap { position: fixed; inset: 0; z-index: 40; background: rgba(3,18,24,.55); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--bg); width: 100%; max-width: 680px; max-height: 88vh; max-height: 88dvh; overflow: auto; -webkit-overflow-scrolling: touch; border-radius: 22px 22px 0 0; border-top: 3px double var(--gold-line); padding: 14px max(16px, env(safe-area-inset-right, 0px)) calc(24px + var(--safe-b)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 18px; }
+.sheet .hd { display: flex; justify-content: space-between; align-items: center; }
+.sheet h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; background: var(--sunk); border-radius: 14px; padding: 4px; }
+.seg button { border: 0; background: none; border-radius: 11px; min-height: 46px; padding: 4px 6px; font-weight: 600; line-height: 1.2; }
+.seg button[aria-pressed="true"] { background: var(--teal); color: var(--teal-ink); }
+.sample { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 8px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + var(--safe-t)); background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 12px; font-weight: 600; z-index: 50; width: max-content; max-width: 90vw; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet { animation: up .2s ease-out; } @keyframes up { from { transform: translateY(30px); opacity: .5; } to { transform: none; opacity: 1; } }
+}
+@media (max-width: 350px) { .arch { padding-left: 34px; padding-right: 34px; } .arch h1 { font-size: 1.95rem; } .round.txt span { display: none; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand">Daily Hadith and Quran<small>Six books, Sahih only, every line referenced</small></div>
-    <nav class="tabs" aria-label="Sections">
-      <button class="tab" data-view="today" aria-pressed="true">Today</button>
-      <button class="tab" data-view="topics" aria-pressed="false">Topics</button>
-      <button class="tab" data-view="quran" aria-pressed="false">Quran</button>
-      <button class="tab" data-view="stories" aria-pressed="false">Stories</button>
-      <button class="tab" data-view="saved" aria-pressed="false">Saved</button>
-    </nav>
-  </header>
-  <main id="view" class="stack"><section class="card"><p class="note">Loading.</p></section></main>
-</div>
+<header id="band" class="band"></header>
+<main id="view" class="in stack"><section class="card"><p class="note">Loading.</p></section></main>
 <div id="player" class="player" hidden role="region" aria-label="Audio player">
   <div class="in">
     <div id="pnow" class="pnow" aria-live="polite"></div>
     <div class="prow">
-      <button id="pPrev" aria-label="Previous ayah">Previous</button>
-      <button id="pPause" class="main">Pause</button>
-      <button id="pNext" aria-label="Next ayah">Next</button>
-      <button id="pStop">Stop</button>
+      <button id="pPrev" aria-label="Previous"></button>
+      <button id="pPause" class="main"></button>
+      <button id="pNext" aria-label="Next"></button>
+      <button id="pStop"></button>
     </div>
     <div id="pnote" class="pnote"></div>
   </div>
 </div>
-<div id="toast" class="toast" hidden></div>
+<nav class="tabs" aria-label="Sections"><div class="in" id="tabs"></div></nav>
+<div id="sheet" class="sheetwrap" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const PER_DAY = 4;
 
+/* ---------- drawings ---------- */
+const STAR = "M24 1l6.7 6.7h9.6v9.6L47 24l-6.7 6.7v9.6h-9.6L24 47l-6.7-6.7H7.7v-9.6L1 24l6.7-6.7V7.7h9.6z";
+const ICON = {
+  today: '<path d="M4 21V11.5C4 7 9.5 6.6 12 3c2.5 3.6 8 4 8 8.5V21z"/><path d="M9 21v-5a3 3 0 0 1 6 0v5"/>',
+  topics: '<path d="M12 2.5l2.8 2.8h4v4l2.7 2.7-2.7 2.7v4h-4L12 21.5l-2.8-2.8h-4v-4L2.5 12l2.7-2.7v-4h4z"/><circle cx="12" cy="12" r="2.6"/>',
+  quran: '<path d="M12 6.5C10 5 7 4.5 3 4.5V18c4 0 7 .5 9 2 2-1.5 5-2 9-2V4.5c-4 0-7 .5-9 2z"/><path d="M12 6.5V20"/>',
+  stories: '<path d="M9 6.5a3 3 0 0 1 6 0"/><path d="M7.5 6.5h9l2 4-2.3 9H7.8l-2.3-9z"/><path d="M5.5 10.5h13M12 10.5v9M8 22h8"/>',
+  saved: '<path d="M6 3.5h12V21l-6-4.5L6 21z"/>',
+  play: '<path d="M7 4.5l12 7.5-12 7.5z"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+  prev: '<path d="M18 5l-9 7 9 7zM6 5v14"/>', next: '<path d="M6 5l9 7-9 7zM18 5v14"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+  out: '<path d="M8 5H5v14h14v-3M12 5h7v7M19 5l-9 9"/>', search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
+  back: '<path d="M14.5 5L8 12l6.5 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  sound: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+  copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V4H4v11.5h4.5"/>', turn: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  dome: '<path d="M3 21h18M5 21v-7h14v7M6.5 14C6.5 9.5 11 9.5 12 5.5c1 4 5.5 4 5.5 8.5M12 5.5V3M10 21v-3a2 2 0 0 1 4 0v3"/>',
+  heart: '<path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 8 2.2C20 15 12 20 12 20z"/>',
+  house: '<path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10M10 20v-5h4v5"/>',
+  scales: '<path d="M12 4v16M8 20h8M5 7h14M5 7l-2.7 6.5a2.8 2.8 0 0 0 5.4 0zM19 7l-2.7 6.5a2.8 2.8 0 0 0 5.4 0z"/>',
+  horizon: '<path d="M2.5 17h19M6 21h12M6.5 17a5.5 5.5 0 0 1 11 0M12 4v4M4.5 8.5L7 11M19.5 8.5L17 11"/>'
+};
+const ic = (n, fill) => `<svg class="i${fill ? " f" : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const star = (extra = "") => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="${STAR}"/>${extra}</svg>`;
+
 /* ---------- state: kept on this device in localStorage ---------- */
 const DEFAULT_Q = { v: 2, surah: 1, showEn: true, showUr: true, parts: { rec: true, en: true, ur: true, ten: true, tur: true } };
-const DEFAULT_STATE = { saved: [], read: [], arabic: true, sets: {}, q: DEFAULT_Q };
+/* size: 0 to 3. look: auto, light or dark. hijri: days added to the Umm al Qura date, -1, 0 or 1. */
+const DEFAULT_STATE = { saved: [], read: [], arabic: true, sets: {}, q: DEFAULT_Q, size: 1, look: "auto", hijri: 0 };
 let S = JSON.parse(JSON.stringify(DEFAULT_STATE));
 function lsGet() { try { return JSON.parse(localStorage.getItem("daily-hadith-state") || "null"); } catch (e) { return null; } }
 function lsSet() { try { localStorage.setItem("daily-hadith-state", JSON.stringify(S)); } catch (e) {} }
@@ -163,9 +305,19 @@ function initStore() {
   S.q = q;
   if (!Array.isArray(S.saved)) S.saved = [];
   if (!Array.isArray(S.read)) S.read = [];
+  if (![0, 1, 2, 3].includes(S.size)) S.size = 1;
+  if (!["auto", "light", "dark"].includes(S.look)) S.look = "auto";
+  if (![-1, 0, 1].includes(S.hijri)) S.hijri = 0;
+  applyLook();
+}
+function applyLook() {
+  const r = document.documentElement;
+  r.dataset.size = S.size;
+  if (S.look !== "auto") { r.dataset.theme = S.look; applyLook.mine = true; }
+  else if (applyLook.mine) { delete r.dataset.theme; applyLook.mine = false; }
 }
 
-/* ---------- data: fixed files, nothing generated ---------- */
+/* ---------- data: fixed files ---------- */
 let TOPICS = null, loadErr = "";
 const pools = {};
 async function getJSON(f) { const r = await fetch("data/" + f); if (!r.ok) throw new Error("data " + r.status); return r.json(); }
@@ -174,109 +326,245 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>>
 function shuffled(n, seed) { const a = Array.from({ length: n }, (_, i) => i); const r = rng(seed); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function dayNum(d = new Date()) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
 function dayKey(d = new Date()) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-function niceDate(d = new Date()) { return d.getDate() + " " + ["January","February","March","April","May","June","July","August","September","October","November","December"][d.getMonth()] + " " + d.getFullYear(); }
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+function niceDate(d = new Date()) { return DAYS[d.getDay()] + " " + d.getDate() + " " + ["January","February","March","April","May","June","July","August","September","October","November","December"][d.getMonth()] + " " + d.getFullYear(); }
+
+/* The Hijri date comes from the phone's own Umm al Qura calendar. The same month names as the Faisal's Day widget. */
+const HIJRI_MONTHS = ["Muharram", "Safar", "Rabi al Awwal", "Rabi al Thani", "Jumada al Ula", "Jumada al Akhirah", "Rajab", "Shaban", "Ramadan", "Shawwal", "Dhul Qadah", "Dhul Hijjah"];
+function hijri(d = new Date(), move = S.hijri) {
+  try {
+    const f = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "numeric", year: "numeric" });
+    if (f.resolvedOptions().calendar !== "islamic-umalqura") return null;
+    const p = {}; for (const x of f.formatToParts(new Date(d.getFullYear(), d.getMonth(), d.getDate() + move, 12))) p[x.type] = parseInt(x.value, 10);
+    const y = p.year || p.relatedYear;
+    return p.day && HIJRI_MONTHS[p.month - 1] && y ? { day: p.day, text: `${p.day} ${HIJRI_MONTHS[p.month - 1]} ${y}` } : null;
+  } catch (e) { return null; }
+}
+/* The moon for a Hijri day. In New Zealand a growing moon is lit on the left and a fading moon on the right. */
+function moonSVG(day) {
+  const turn = 2 * Math.PI * Math.min(Math.max(day - 0.2, 1.8), 27.9) / 29.53, r = 20, x = Math.abs(Math.cos(turn)) * r;
+  const growing = turn < Math.PI, crescent = Math.cos(turn) > 0;
+  const lit = growing ? `M0 ${-r}A${r} ${r} 0 0 0 0 ${r}A${x} ${r} 0 0 ${crescent ? 1 : 0} 0 ${-r}z` : `M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${x} ${r} 0 0 ${crescent ? 0 : 1} 0 ${-r}z`;
+  return `<svg class="moon" viewBox="-29 -29 58 58" aria-hidden="true"><circle r="28" fill="#F1D58D" opacity=".1"/><circle r="24" fill="#F1D58D" opacity=".12"/><circle r="${r}" fill="#0B3C48"/><path d="${lit}" fill="#F8E9BE"/></svg>`;
+}
+
 /* Today rotates through the 44 chosen topics (those with Quran ayat); the book topics are for browsing and search. */
 function topicOfDay() { const T = TOPICS.filter(t => !t.kind), n = T.length, dn = dayNum(); const cycle = Math.floor(dn / n); return T[shuffled(n, 7919 + cycle)[dn % n]]; }
-/* Pick PER_DAY hadith, one book after another, so a set draws on as many of the six books as the topic has. */
-function pick(h, seed, setNo) {
-  const order = shuffled(h.length, seed);
+/* The order in which a topic's hadith are shown: one book after another, so a set draws on as many of the six books as the topic has. */
+function bookOrder(h, seed) {
   const byBook = {};
-  for (const i of order) (byBook[h[i].b] = byBook[h[i].b] || []).push(i);
-  const books = Object.keys(byBook);
-  const seq = [];
+  for (const i of shuffled(h.length, seed)) (byBook[h[i].b] = byBook[h[i].b] || []).push(i);
+  const books = Object.keys(byBook), seq = [];
   for (let k = 0; seq.length < h.length; k++) for (const b of books) if (byBook[b][k] !== undefined) seq.push(byBook[b][k]);
-  const start = (setNo * PER_DAY) % seq.length;
-  const out = [];
+  return seq;
+}
+/* A topic opened from Topics shows every hadith in turn, PER_DAY at a time. */
+function pick(h, seed, setNo) {
+  const seq = bookOrder(h, seed), start = (setNo * PER_DAY) % seq.length, out = [];
   for (let i = 0; i < Math.min(PER_DAY, seq.length); i++) out.push(h[seq[(start + i) % seq.length]]);
   return out;
 }
 
-/* ---------- views ---------- */
-let view = "today", openTopic = null, busy = false;
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3000); }
-function setView(v) { if (view === "stories" && v !== "stories" && window.Stories) window.Stories.leave(); view = v; if (v !== "topics") openTopic = null; document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v))); render(); window.scrollTo(0, 0); }
-function isSaved(h) { return S.saved.some(x => x.url === h.url); }
-function gradeHTML(h) {
-  if (!h.g.length) return `<div class="grade"><b>Sahih.</b> From ${esc(h.bn)}, one of the two Sahih collections.</div>`;
-  /* gs (from the build) names who graded it: "Sahih (Al-Albani and Darussalam)", "Sahih (Al-Albani)", "Hasan (Darussalam)" */
-  if (h.gs) {
-    const rest = h.g.filter(g => g[0] !== "Al-Albani" && g[0] !== "Darussalam").map(g => `${esc(g[0])}: ${esc(g[1])}`).join("; ");
-    return `<div class="grade">Graded <b>${esc(h.gs)}</b>.${rest ? " Other graders: " + rest + "." : ""}</div>`;
-  }
-  const alb = h.g.find(g => g[0] === "Al-Albani");
-  const rest = h.g.filter(g => g[0] !== "Al-Albani").map(g => `${esc(g[0])}: ${esc(g[1])}`).join("; ");
-  return `<div class="grade"><b>${esc(alb ? alb[1] : "Sahih")}</b> (Al-Albani).${rest ? " Other graders: " + rest + "." : ""}</div>`;
+/* ---------- the four hadith for today ----------
+   The same rule as the podcast program on the laptop (podcast_hadith.py), so both give the same four.
+   Change one only together with the other. A hadith that is passed over is replaced by the next in the order. */
+const LONGEST = 250;
+const MENTIONS_PROPHET = /prophet(?!s\b|ic|hood)|messenger|apostle|abu.?l.?qasim|\ufdfa|allah.s mes/i;
+const POINTS_ELSEWHERE = new RegExp([
+  "(same|another|other|different|similar|above|preceding|previous) (hadith|tradition|narration|chain|version|isnad)",
+  "this (tradition|narration|version|chain) (is|was|has)|hadith (like|similar|as) |chains? of (transmi|narra|author)",
+  "\\bisn[a\u0101]d\\b|transmitters|narrators? then (narrated|mentioned)",
+  "(like|as|similar to) (it|this|that|above)[.)\"'\u201d ]*$|(as|been|was|is) (stated|mentioned|narrated|quoted|given)? ?(above|before)[.)\"'\u201d ]*$",
+  "narrated (this|it|as above|the same)[.)\"'\u201d ]*$|narrating this|as above|above.mentioned (hadith|tradition)",
+  "to the same effect|same (meaning|effect|wording)|with (a |some |slight |the |this )*(variation|change|addition|difference|alteration)s?",
+  "made no mention|(did not|does not|no) mention (of |the word|this|that|it|of it)|not (complete|mentioned)",
+  "the rest of the (hadith|tradition)|\\bsee (the )?hadith|\\bcf\\.|hadith no\\b|abu (dawud|dawood|.?(e[il])?isa|.?e[il]sa) said",
+  "clarification of this|(stated|mentioned) above|above.mentioned|: as below|\\bversions?\\b|contradicted|in his chain",
+  "mentioned the tradition|narration on this topic|(words|wording) (are|is)\\b|reported this hadith"].join("|"), "i");
+const BROKEN_TEXT = /upon hm|\((?![^)]*peace be up ?on)[^)]*\bup ?on hi?m\b[^)]*\)|\(\s*\)|\.{3}|\u2026|[{}<>=@#_]|\[\d+\]|[\u0600-\u06ff]/i;
+const PRIVATE = new RegExp([
+  "intercourse|\\bsemen|\\bsperm|menstr|menses|private part|\\bpenis|vagina|\\bgenital|wet dream|nocturnal",
+  "sexual|\\bjunub|janabah?|coitus|ejacul|prostatic|\\bmadh[iy]|\\bbreasts?\\b|\\bnaked|lie with (her|his|their)",
+  "right hands? pos|captive|slept with|sleep with|had relations|approach(ed)? (her|his wife|his wives)|consummat|puberty|virgin",
+  "adulter|fornicat|sodom|\\banus|excre|urinat|\\burine|defecat|relieve (him|her|one|your)self|relieve nature"].join("|"), "i");
+const LATER_FORBIDDEN = /temporary marriage|\bmut.?ah?\b/i;
+const NOT_THE_PROPHETS_WORDS = /mau?quf|muquf|maqtu/i;
+function whyNot(h) {
+  const text = h.en.trim(), grade = h.gs || "", n = text.split(/\s+/).length;
+  if (n > LONGEST) return "too long";
+  if (NOT_THE_PROPHETS_WORDS.test(grade) || !MENTIONS_PROPHET.test(text)) return "does not mention the Prophet";
+  if (grade.toLowerCase().startsWith("sahih except")) return "part of it is not sahih";
+  if (POINTS_ELSEWHERE.test(text) || n < 12) return "points to another narration, or has a note by the compiler";
+  if (LATER_FORBIDDEN.test(text)) return "needs explaining, it was later forbidden";
+  if (BROKEN_TEXT.test(text)) return "text is damaged or incomplete";
+  if (PRIVATE.test(text)) return "private matter";
+  return "";
 }
-function hadithHTML(h, n) {
+const wordSets = new WeakMap();
+function wordSet(h) { if (!wordSets.has(h)) wordSets.set(h, new Set(h.en.toLowerCase().match(/[a-z]{4,}/g) || [])); return wordSets.get(h); }
+/* The same hadith often stands in two books. One reading is enough. */
+function nearlySame(h, chosen) {
+  const mine = wordSet(h);
+  return chosen.some(o => { const theirs = wordSet(o); if (!mine.size || !theirs.size) return false; let both = 0; for (const w of mine) if (theirs.has(w)) both++; return both / Math.min(mine.size, theirs.size) > 0.7; });
+}
+const days = {};
+function pickToday(id, h, setNo) {
+  const seed = dayNum() * 31 + id, key = dayNum() + "-" + id;
+  const c = days[key] || (days[key] = { seq: bookOrder(h, seed), at: 0, out: [] }), need = (setNo + 1) * PER_DAY;
+  while (c.out.length < need && c.at < c.seq.length) { const x = h[c.seq[c.at++]]; if (!whyNot(x) && !nearlySame(x, c.out)) c.out.push(x); }
+  const n = c.out.length;
+  if (!n) return pick(h, seed, setNo);
+  return Array.from({ length: Math.min(PER_DAY, n) }, (_, i) => c.out[(setNo * PER_DAY + i) % n]);
+}
+
+/* ---------- views ---------- */
+const num = n => n.toLocaleString("en-NZ");
+let view = "today", openTopic = null, busy = false, drawnDay = "";
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3000); }
+const TABS = [["today", "Today"], ["topics", "Topics"], ["quran", "Quran"], ["stories", "Stories"], ["saved", "Saved"]];
+$("#tabs").innerHTML = TABS.map(([v, n]) => `<button class="tab" data-view="${v}"><span class="p">${ic(v)}</span>${n}</button>`).join("");
+function markTab() { document.querySelectorAll(".tab").forEach(b => { if (b.dataset.view === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }); }
+function setView(v) { if (view === "stories" && v !== "stories" && window.Stories) window.Stories.leave(); if (v !== "topics" || view === "topics") openTopic = null; view = v; markTab(); render(); window.scrollTo(0, 0); }
+
+/* The band at the top. o: { title, sub, left (HTML for the top left) } */
+const settingsBtn = `<button class="round" data-settings aria-label="Settings: text size, light or dark, Hijri date"><span class="aa" aria-hidden="true">Aa</span></button>`;
+function band(o) {
+  const b = $("#band");
+  b.className = "band slim";
+  b.innerHTML = `<div class="tiles"></div><div class="in"><div class="btop">${o.left || `<span class="brand">Quran &amp; Hadith</span>`}${settingsBtn}</div>
+    <div class="btxt"><h1>${esc(o.title)}</h1>${o.sub ? `<p class="bsub">${esc(o.sub)}</p>` : ""}</div></div>`;
+}
+function bandToday(t) {
+  const h = hijri(), b = $("#band"), n = Math.min(PER_DAY, t.n);
+  b.className = "band";
+  b.innerHTML = `<div class="tiles"></div><div class="in"><div class="btop"><span class="brand">Quran &amp; Hadith</span>${settingsBtn}</div></div>
+    <div class="arch"><svg class="frame" viewBox="0 0 360 400" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="400"><stop offset="0" stop-color="#041E27"/><stop offset="1" stop-color="#0B4754"/></linearGradient></defs>
+      <path d="M6 402V128C6 70 62 66 118 42 150 28 170 18 180 3c10 15 30 25 62 39 56 24 112 28 112 86v274z" fill="url(#sky)" stroke="#E2BC5E" stroke-width="2.5"/>
+      <path d="M15 402V130C15 80 68 74 122 50 152 37 170 28 180 16c10 12 28 21 58 34 54 24 107 30 107 80v272" fill="none" stroke="#E2BC5E" stroke-opacity=".5" stroke-width="1"/>
+      <g fill="#F8E9BE"><circle cx="92" cy="104" r="1.2"/><circle cx="124" cy="80" r=".9"/><circle cx="58" cy="132" r=".9"/><circle cx="266" cy="96" r="1.2"/><circle cx="238" cy="76" r=".9"/><circle cx="304" cy="136" r="1"/><circle cx="70" cy="176" r=".8"/><circle cx="292" cy="180" r=".8"/></g></svg>
+    <div>${h ? moonSVG(h.day) + `<div class="hij">${esc(h.text)}</div>` : ""}<div class="greg">${niceDate()}</div>
+      <h1>${esc(t.t)}</h1><div class="bsub">${esc(t.sub)}</div><div class="cnt">${t.q.length} ayat and ${n} hadith</div></div></div>`;
+}
+
+function isSaved(h) { return S.saved.some(x => x.url === h.url); }
+/* Sayings that are not the Prophet's own words: Al-Albani marks them mauquf (a Companion) or maqtu (a Successor or someone later). */
+function laterHTML(h) {
+  const g = h.gs || (h.g || []).filter(x => x[0] === "Al-Albani").map(x => x[1]).join(" ");
+  const say = (title, text) => `<div class="later"><b>${title}</b>${text}</div>`;
+  if (/marfu/i.test(g)) return say("Words of a Companion, and also of the Prophet (peace be upon him)", "Al-Albani marks this as sahih both ways: as the words of a Companion (mauquf) and as the words of the Prophet, peace be upon him (marfu).");
+  if (/maqtu/i.test(g)) return say("Words of a Successor or someone later", "Al-Albani marks this as maqtu: the words or practice of a Successor or someone later, not of the Prophet (peace be upon him).");
+  if (/mau?quf|muquf/i.test(g)) return say("Words of a Companion", "Al-Albani marks this as mauquf: the words or practice of a Companion, not of the Prophet (peace be upon him).");
+  return "";
+}
+function gradeHTML(h) {
+  const others = list => list.length ? `<details class="more"><summary>Other graders</summary><div class="note">${list.map(g => `${esc(g[0])}: ${esc(g[1])}`).join("; ")}.${list.some(g => /mau?quf|muquf/i.test(g[1])) ? " (Mauquf or muquf means the words of a Companion.)" : ""}</div></details>` : "";
+  if (!h.g || !h.g.length) return `<div class="grade"><b>Sahih.</b> From ${esc(h.bn)}, one of the two Sahih collections.</div>`;
+  /* gs (from the build) names who graded it: "Sahih (Al-Albani and Darussalam)", "Sahih (Al-Albani)", "Hasan (Darussalam)" */
+  if (h.gs) return `<div class="grade">Graded <b>${esc(h.gs)}</b>.</div>${others(h.g.filter(g => g[0] !== "Al-Albani" && g[0] !== "Darussalam"))}`;
+  const alb = h.g.find(g => g[0] === "Al-Albani");
+  return `<div class="grade"><b>${esc(alb ? alb[1] : "Sahih")}</b> (Al-Albani).</div>${others(h.g.filter(g => g[0] !== "Al-Albani"))}`;
+}
+/* The source breaks some lines in the middle of a sentence. Those breaks become spaces on screen; no word changes. */
+const flow = s => String(s).replace(/([^\s.:?!"'\u201d\u2019)\]\ufdfa])[ \t]*\r?\n[ \t]*(?!\d+[.)]|\(\d|[-*])(?=\S)/g, "$1 ");
+function words(text, find) {
+  if (!find || !find.length) return esc(text);
+  const re = new RegExp("(?<![a-z'])((?:" + find.map(w => w.replace(/[^a-z']/g, "")).join("|") + ")[a-z']*)", "gi");
+  return text.split(re).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join("");
+}
+function hadithHTML(h, n, find) {
   /* The book and number at the top; the full reference and the sunnah.com link at the end. */
-  const book = h.book || (h.ch ? "Chapter: " + h.ch : "");
-  return `<section class="card hadith">
-    <div class="hhead"><div class="l">${n ? `<span class="num">${n}</span>` : ""}<div><div class="h-src">${esc(h.ref)}</div>${book ? `<div class="note">${esc(book)}</div>` : ""}</div></div>
-      <button class="btn small" data-save="${esc(h.url)}" aria-pressed="${isSaved(h)}">${isSaved(h) ? "Saved" : "Save"}</button></div>
+  const book = h.book || (h.ch ? "Chapter: " + h.ch : ""), on = isSaved(h);
+  return `<article class="card hadith">
+    <div class="hhead"><div class="l">${n ? `<span class="num">${star()}<b>${n}</b></span>` : ""}<div><div class="h-src">${esc(h.ref)}</div>${book ? `<div class="note">${esc(book)}</div>` : ""}</div></div>
+      <button class="savebtn" data-save="${esc(h.url)}" aria-pressed="${on}" aria-label="${on ? "Remove from Saved" : "Save this hadith"}">${ic("saved")}<span>${on ? "Saved" : "Save"}</span></button></div>
+    ${laterHTML(h)}
     ${S.arabic ? `<div class="h-ar" lang="ar">${esc(h.ar)}</div>` : ""}
-    <div class="h-en">${esc(h.en)}</div>
-    <div class="ref">Reference: <a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.ref)}${h.book ? ", " + esc(h.book) : ""} (sunnah.com)</a></div>
-    ${gradeHTML(h)}
-  </section>`;
+    <div class="h-en">${words(flow(h.en), find)}</div>
+    <div class="hfoot">${gradeHTML(h)}
+      <div class="ref"><a href="${esc(h.url)}" target="_blank" rel="noopener" aria-label="Reference: ${esc(h.ref)}, on sunnah.com">${esc(h.ref)}, sunnah.com ${ic("out")}</a></div></div>
+  </article>`;
 }
 function ayatHTML(t) {
   return `<section class="card ayat" aria-label="Quran">
-    <div class="eyebrow">From the Quran</div>
+    <div class="orn">From the Quran</div>
     ${t.q.map(q => `<div class="ayah">
       <div class="q-ar" lang="ar">${esc(q.ar)}</div>
-      <div>${esc(q.en)}</div>
-      <div class="ref"><a href="https://quran.com/${q.k.replace(":", "/")}" target="_blank" rel="noopener">Quran ${esc(q.k)} (${esc(q.s)})</a></div>
+      <div class="q-en">${esc(q.en)}</div>
+      <a class="reflink" href="https://quran.com/${q.k.replace(":", "/")}" target="_blank" rel="noopener">Quran ${esc(q.k)} (${esc(q.s)}) ${ic("out")}</a>
     </div>`).join("")}
   </section>`;
 }
+function weekHTML() {
+  const now = new Date();
+  return `<div class="week" role="img" aria-label="Days read in the last seven days">${Array.from({ length: 7 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i); return `<span class="${S.read.includes(dayKey(d)) ? "on" : ""}${i === 6 ? " now" : ""}">${star()}${DAYS[d.getDay()].slice(0, 3)}</span>`; }).join("")}</div>`;
+}
 function topicHTML(t, today) {
-  const h = pools[t.id];
-  const key = today ? dayKey() : "t" + t.id;
-  const setNo = (S.sets && S.sets[key]) || 0;
-  const seed = today ? dayNum() * 31 + t.id : 1000 + t.id;
-  const picks = h ? pick(h, seed, setNo) : [];
+  const h = pools[t.id], key = today ? dayKey() : "t" + t.id, setNo = (S.sets && S.sets[key]) || 0;
+  const picks = h ? (today ? pickToday(t.id, h, setNo) : pick(h, 1000 + t.id, setNo)) : [];
   const read = S.read.includes(dayKey());
   return `
-  <section class="card hero">
-    <div class="eyebrow">${today ? "Topic for " + niceDate() : "Topic"}</div>
-    <h1>${esc(t.t)}</h1>
-    <div class="note">${esc(t.sub)}. ${t.q.length ? t.q.length + " ayat and " : ""}${Math.min(PER_DAY, t.n)} hadith${t.n > PER_DAY ? `, from ${t.n} in this ${t.kind ? "book" : "topic"}` : ""}.</div>
-    ${today ? `<div class="note">${S.read.length} ${S.read.length === 1 ? "day" : "days"} read so far.</div>` : ""}
-    <button class="btn primary big" id="listenTopic" data-listen="${t.id}">Listen to all ${t.n} hadith</button>
-  </section>
+  <button class="btn soft wide" id="listenTopic" data-listen="${t.id}">${ic("sound")} Listen to all ${num(t.n)} hadith on this ${t.kind ? "book" : "topic"}</button>
   ${t.q.length ? ayatHTML(t) : ""}
   ${h ? picks.map((x, i) => hadithHTML(x, i + 1)).join("") : `<section class="card"><p class="note">Loading the hadith.</p></section>`}
   <section class="card">
-    <div class="row">
-      ${today ? `<button class="btn primary" id="markRead" aria-pressed="${read}">${read ? "Read today" : "Mark as read"}</button>` : `<button class="btn" id="back">All topics</button>`}
-      ${t.n > PER_DAY ? `<button class="btn" data-more="${key}">Another set on this topic</button>` : ""}
-      <button class="btn" id="arToggle" aria-pressed="${S.arabic}">${S.arabic ? "Hide hadith Arabic" : "Show hadith Arabic"}</button>
-    </div>
-  </section>`;
+    ${today ? `${weekHTML()}<p class="note" style="text-align:center">${S.read.length} ${S.read.length === 1 ? "day" : "days"} read so far.</p>
+    <button class="btn ${read ? "soft" : "primary"} big wide" id="markRead" aria-pressed="${read}">${read ? ic("check") + " Read today" : "Mark as read"}</button>` : ""}
+    ${t.n > PER_DAY ? `<button class="btn wide" data-more="${key}">${ic("turn")} Another set on this ${t.kind ? "book" : "topic"}</button>` : ""}
+    <button class="btn wide" id="arToggle" aria-pressed="${S.arabic}">${S.arabic ? "Hide hadith Arabic" : "Show hadith Arabic"}</button>
+    ${today ? "" : `<button class="btn wide" id="back">${ic("back")} All topics</button>`}
+  </section>
+  ${aboutBtn}`;
 }
+const aboutBtn = `<button class="btn quiet" data-about>About and sources</button>`;
 function sourcesHTML() {
-  return `<section class="card" aria-labelledby="srch"><details><summary class="about-sum">About and sources</summary>
-    <h2 id="srch" class="sr">Sources and rules</h2>
-    <ul class="src">
-      <li>Nothing here is written by AI. Every ayah and hadith is copied from a published text, and every reference opens the same text on quran.com or sunnah.com so you can check it.</li>
+  return `<ul class="src">
+      <li>Every ayah and hadith is copied word for word from a published text, and every reference opens the same text on quran.com or sunnah.com, so you can check it.</li>
       <li>Hadith come only from the six books: Sahih al Bukhari, Sahih Muslim, Sunan Abu Dawud, Jami at Tirmidhi, Sunan an Nasai and Sunan Ibn Majah.</li>
       <li>From the four Sunan, a hadith is included only if Al-Albani graded it Sahih, or Darussalam graded it Sahih or Hasan, and no listed grader called it weak. Each one shows who graded it.</li>
+      <li>A few narrations in the Sunan are the words or practice of a Companion (mauquf), or of a Successor or someone later (maqtu). Each of these says so above its text.</li>
+      <li>Today: the topic changes every day, and its hadith come in a fixed mixed order, one book after another. For the four on Today, a hadith is passed over, and the next one takes its place, if it is longer than ${LONGEST} words, does not mention the Prophet (peace be upon him), nearly repeats one already chosen, only points to another narration, has damaged text, speaks of something that was later forbidden, or is about a private matter. Every hadith stays in Topics and in the search.</li>
       <li>Hadith are grouped by the chapter (kitab) the compiler placed them in. That is how each topic is chosen.</li>
-      <li>The ayat shown with each topic were selected by Claude as relevant to the topic. That choice is a judgement, not a scholar's index.</li>
+      <li>The ayat shown with each topic were chosen to fit the topic. That choice is a judgement, not a scholar's index.</li>
       <li>Ayah text: King Fahd Glorious Quran Printing Complex, Madinah. Translation: Saheeh International. Hadith text (English and Arabic), references and grades: sunnah.com. Al-Albani's grades for Jami at Tirmidhi, Sunan an Nasai and Sunan Ibn Majah: the open hadith dataset by fawazahmed0, which follows sunnah.com numbering, because sunnah.com's data gives Darussalam's grades for those three books.</li>
+      <li>Hijri date: the Umm al Qura calendar of Saudi Arabia. The date in New Zealand can differ by a day with the sighting of the moon, so you can move it in Settings.</li>
       <li>A single hadith is not a ruling. For a ruling, ask a qualified scholar.</li>
       <li>Listening: hadith are read aloud by this phone's own voice, exactly as written; Arabic and the ﷺ sign are not read.</li>
-    </ul>
-  </details></section>`;
+    </ul>`;
 }
+/* ---------- settings ---------- */
+function openSheet(about) {
+  const w = $("#sheet"), seg = (name, list, cur) => `<div class="seg">${list.map(([v, l]) => `<button data-set="${name}" data-val="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join("")}</div>`;
+  const day = n => { const h = hijri(new Date(), n); return h ? h.text.replace(/ \d+$/, "") : "Not available"; };
+  w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="hd"><h2>Settings</h2><button class="btn" id="sheetClose" aria-label="Close settings">${ic("close")}</button></div>
+    <div><h3>Text size</h3>${seg("size", [[0, "Small"], [1, "Normal"], [2, "Large"], [3, "Largest"]], S.size)}
+      <div class="sample"><div class="q-ar" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div><div class="q-en">In the name of Allah, the Entirely Merciful, the Especially Merciful</div></div></div>
+    <div><h3>Light or dark</h3>${seg("look", [["auto", "Same as phone"], ["light", "Light"], ["dark", "Dark"]], S.look)}</div>
+    ${hijri() ? `<div><h3>Islamic date today</h3>${seg("hijri", [-1, 0, 1].map(n => [n, day(n)]), S.hijri)}<p class="note" style="margin-top:8px">The middle one is the Umm al Qura calendar. Choose another if the moon was sighted on a different day here.</p></div>` : ""}
+    <details class="card about" ${about ? "open" : ""}><summary>About and sources</summary>${sourcesHTML()}</details></div>`;
+  w.hidden = false; document.body.style.overflow = "hidden";
+  $("#sheetClose").onclick = closeSheet;
+  w.onclick = e => { if (e.target === w) closeSheet(); };
+  w.querySelectorAll("[data-set]").forEach(b => b.onclick = () => {
+    const k = b.dataset.set; S[k] = k === "look" ? b.dataset.val : +b.dataset.val; save(); applyLook();
+    w.querySelectorAll(`[data-set="${k}"]`).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    if (k === "hijri" && view === "today") render();
+  });
+  if (about) w.querySelector(".about").scrollIntoView({ block: "start" }); else $("#sheetClose").focus({ preventScroll: true });
+}
+function closeSheet() { $("#sheet").hidden = true; $("#sheet").innerHTML = ""; document.body.style.overflow = ""; }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sheet").hidden) closeSheet(); });
+document.addEventListener("click", e => { if (e.target.closest("[data-settings]")) openSheet(false); else if (e.target.closest("[data-about]")) openSheet(true); });
+
 /* ---------- search: a word index in data/search/<first letter>.json (word -> topic * 10000 + position) ---------- */
-const SEARCH = { q: "", codes: null, shown: 0, items: [], msg: "" };
+const SEARCH = { q: "", codes: null, shown: 0, items: [], msg: "", find: [] };
 const sIdx = {};
 const STOPW = new Set("the and that his him for with was who are you not they from this have had when were will upon what then their there them she her one all which but has been would narrated said may peace blessings ibn bin abu".split(" "));
 async function sIndex(letter) { if (!sIdx[letter]) { try { sIdx[letter] = await getJSON("search/" + letter + ".json"); } catch (e) { sIdx[letter] = {}; } } return sIdx[letter]; }
 async function runSearch(q) {
   const words = (q.toLowerCase().match(/[a-z][a-z']{2,}/g) || []).map(w => w.replace(/^'+|'+$/g, "").replace(/'s$/, "")).filter(w => w.length >= 3 && !STOPW.has(w));
-  if (!words.length) return { codes: null, msg: "Type at least one word of three letters or more (common words like \"the\" are not searched)." };
+  if (!words.length) return { codes: null, find: [], msg: "Type at least one word of three letters or more (common words like \"the\" are not searched)." };
   let set = null;
   for (const w of words) {
     const idx = await sIndex(w[0]), hit = new Set();
@@ -285,7 +573,7 @@ async function runSearch(q) {
     if (!set.size) break;
   }
   const codes = [...set].sort((a, b) => a - b);
-  return { codes, msg: codes.length ? "" : "No hadith found with " + (words.length > 1 ? "all of these words." : "this word.") };
+  return { codes, find: words, msg: codes.length ? "" : "No hadith found with " + (words.length > 1 ? "all of these words." : "this word.") };
 }
 async function searchMore() {
   const next = SEARCH.codes.slice(SEARCH.shown, SEARCH.shown + 20);
@@ -293,31 +581,36 @@ async function searchMore() {
   SEARCH.shown += next.length;
 }
 function searchHTML() {
-  return `<section class="card"><h2>Search hadith</h2>
-    <form id="sForm" class="row" role="search"><input id="sBox" type="search" enterkeyhint="search" aria-label="Search words" placeholder="For example: patience, neighbour" value="${esc(SEARCH.q)}" class="sbox"><button class="btn primary">Search</button></form>
-    ${SEARCH.msg ? `<p class="note">${esc(SEARCH.msg)}</p>` : `<p class="note">Searches the English text of every hadith. A word also finds longer words that start with it, so "pray" finds "prayer".</p>`}
-    ${SEARCH.codes && SEARCH.codes.length ? `<p class="note"><b>${SEARCH.codes.length}</b> hadith found. Showing ${SEARCH.shown}.</p>` : ""}
+  return `<section class="card search">
+    <form id="sForm" class="sform" role="search"><input id="sBox" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search the hadith" placeholder="Try patience or neighbour" value="${esc(SEARCH.q)}" class="sbox"><button class="btn primary" aria-label="Search">${ic("search")}</button></form>
+    ${SEARCH.msg ? `<p class="note">${esc(SEARCH.msg)}</p>` : SEARCH.codes ? "" : `<p class="note">Searches the English text of every hadith. A word also finds longer words that start with it, so "pray" finds "prayer".</p>`}
+    ${SEARCH.codes && SEARCH.codes.length ? `<p class="note"><b>${num(SEARCH.codes.length)}</b> hadith found. Showing ${SEARCH.shown}.</p>` : ""}
+    ${SEARCH.q ? `<button class="btn wide" id="sClear">${ic("close")} Clear the search</button>` : ""}
   </section>
-  ${SEARCH.items.map(x => `<div class="note s-topic">Topic: ${esc(x.t ? x.t.t : "")}</div>` + hadithHTML(x.h, 0)).join("")}
-  ${SEARCH.codes && SEARCH.shown < SEARCH.codes.length ? `<section class="card"><button class="btn" id="sMore">Show more results</button></section>` : ""}`;
+  ${SEARCH.items.map(x => `<div class="s-topic">Topic: ${esc(x.t ? x.t.t : "")}</div>` + hadithHTML(x.h, 0, SEARCH.find)).join("")}
+  ${SEARCH.codes && SEARCH.shown < SEARCH.codes.length ? `<button class="btn big wide" id="sMore">Show more results</button>` : ""}`;
 }
 const COLL = [["bukhari", "Sahih al Bukhari"], ["muslim", "Sahih Muslim"], ["abudawud", "Sunan Abu Dawud"], ["tirmidhi", "Jami at Tirmidhi"], ["nasai", "Sunan an Nasai"], ["ibnmajah", "Sunan Ibn Majah"]];
+/* Shelves for the 44 topics: only how they are laid out on this tab. The order in topics.json decides the daily topic. */
+const SHELF = [["Belief and knowledge", "topics", [1, 27, 24, 2, 42, 26, 44]], ["Worship", "dome", [3, 4, 5, 6, 7, 10, 9, 11, 43, 22]], ["Heart and character", "heart", [23, 28, 20, 21, 36, 38]],
+  ["Family and daily life", "house", [14, 15, 16, 17, 19, 18, 32]], ["Dealings and justice", "scales", [12, 13, 35, 34, 25, 33, 37]], ["The life to come", "horizon", [8, 31, 30, 29]], ["The prophets and the Companions", "stories", [39, 40, 41]]];
 function topicsHTML() {
-  const chosen = TOPICS.filter(t => !t.kind), books = TOPICS.filter(t => t.kind);
-  const total = TOPICS.reduce((s, t) => s + t.n, 0);
-  const btn = t => `<button data-topic="${t.id}"><b>${esc(t.t)}</b><span>${esc(t.sub)}</span><span>${t.q.length ? t.q.length + " ayat · " : ""}${t.n} hadith</span></button>`;
+  const chosen = TOPICS.filter(t => !t.kind), books = TOPICS.filter(t => t.kind), now = topicOfDay().id;
+  const btn = t => `<button data-topic="${t.id}"${t.id === now ? ` class="today"` : ""}>${t.id === now ? `<span class="flag">Today</span>` : ""}<b>${esc(t.t)}</b><span>${esc(t.sub)}</span><span class="n">${num(t.n)} hadith</span></button>`;
+  if (SEARCH.q) return searchHTML();
+  const placed = new Set(SHELF.flatMap(s => s[2])), rest = chosen.filter(t => !placed.has(t.id));
+  const shelves = rest.length ? [...SHELF, ["More topics", "list", rest.map(t => t.id)]] : SHELF;
   return `${searchHTML()}
-  <section class="card"><div class="eyebrow">${chosen.length} topics</div><h2>Choose a topic</h2>
-    <div class="tlist">${chosen.map(btn).join("")}</div></section>
-  ${books.length ? `<section class="card"><div class="eyebrow">${books.length} more books · ${total} hadith in all</div><h2>All other books</h2>
-    <p class="note">Every other book of the six collections, named as on sunnah.com, with every hadith that passes the rules.</p>
-    ${COLL.map(([c, name]) => { const list = books.filter(t => t.coll === c); return list.length ? `<details class="coll"><summary>${esc(name)} (${list.length} books)</summary><div class="tlist">${list.map(btn).join("")}</div></details>` : ""; }).join("")}
+  ${shelves.map(([name, icon, ids], i) => `<section class="group" style="--gc:var(--c${i % 7 + 1})"><h2><span class="gi">${ic(icon)}</span>${name}</h2><div class="tlist">${ids.map(id => chosen.find(t => t.id === id)).filter(Boolean).map(btn).join("")}</div></section>`).join("")}
+  ${books.length ? `<section class="card"><h2>All other books</h2>
+    <p class="note">${books.length} more books of the six collections, named as on sunnah.com, with every hadith that passes the rules.</p>
+    <div>${COLL.map(([c, name]) => { const list = books.filter(t => t.coll === c); return list.length ? `<details class="coll"><summary>${esc(name)} (${list.length} books)</summary><div class="tlist">${list.map(btn).join("")}</div></details>` : ""; }).join("")}</div>
   </section>` : ""}
-  ${sourcesHTML()}`;
+  ${aboutBtn}`;
 }
 function savedHTML() {
-  if (!S.saved.length) return `<section class="card"><h2>Saved</h2><p class="note">Nothing saved yet. Tap Save on any hadith to keep it here. Saved hadith are kept on this device only.</p></section>`;
-  return `<section class="card"><div class="eyebrow">${S.saved.length} saved</div><h2>Saved hadith</h2><p class="note">Kept on this device only.</p></section>` + S.saved.slice().reverse().map(h => hadithHTML(h, 0)).join("");
+  if (!S.saved.length) return `<section class="card" style="align-items:center;text-align:center;padding:34px 22px"><span class="num" style="width:64px;height:64px">${star().replace("<svg", `<svg style="width:64px;height:64px"`)}<b>${ic("saved")}</b></span><h2>Nothing saved yet</h2><p class="note">Tap Save on any hadith to keep it here. Saved hadith are kept on this device only.</p></section>`;
+  return S.saved.slice().reverse().map(h => hadithHTML(h, 0)).join("");
 }
 
 /* ================= Quran tab ================= */
@@ -605,12 +898,12 @@ function updateBar(msg) {
   if (!P.playing) return;
   const s = P.steps[P.i];
   $("#pnow").textContent = s ? (s.label || `Quran ${s.key}: ${PART_NAME[s.kind]}`) + (P.paused ? " (paused)" : "") : "";
-  $("#pPause").textContent = P.paused ? "Resume" : "Pause";
+  $("#pPause").innerHTML = P.paused ? ic("play", 1) + "Resume" : ic("pause") + "Pause";
   $("#pnote").textContent = msg || (wl ? "Screen kept awake while playing." : "Screen may lock. If it does, playback stops: set Auto Lock to Never while driving.");
   try {
     if (navigator.mediaSession) {
       navigator.mediaSession.playbackState = P.paused ? "paused" : "playing";
-      if (s && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: s.label || ("Quran " + s.key), artist: s.label ? "Hadith" : PART_NAME[s.kind], album: "Daily Hadith and Quran" });
+      if (s && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: s.label || ("Quran " + s.key), artist: s.label ? "Hadith" : PART_NAME[s.kind], album: "Quran & Hadith" });
     }
   } catch (e) {}
 }
@@ -622,6 +915,7 @@ function mediaSession() {
   const h = { nexttrack: () => jump(1), previoustrack: () => jump(-1) };
   for (const k in h) { try { navigator.mediaSession.setActionHandler(k, h[k]); } catch (e) {} }
 }
+$("#pPrev").innerHTML = ic("prev", 1) + "Previous"; $("#pNext").innerHTML = ic("next", 1) + "Next"; $("#pStop").innerHTML = ic("stop", 1) + "Stop";
 $("#pPause").onclick = () => (P.paused ? resume() : pause());
 $("#pStop").onclick = stop;
 $("#pNext").onclick = () => jump(1);
@@ -630,25 +924,26 @@ $("#pPrev").onclick = () => jump(-1);
 function swHTML(key, label, on, disabled, note) {
   return `<label class="sw${disabled ? " off" : ""}"><input type="checkbox" data-qpart="${key}" ${on && !disabled ? "checked" : ""} ${disabled ? "disabled" : ""}><span>${esc(label)}${note ? `<br><span class="note">${esc(note)}</span>` : ""}</span></label>`;
 }
+let choicesOpen = false;
+/* The Urdu source writes lam alif as one ready made sign that the Nastaliq font does not have. On screen it is drawn from the same two letters. */
+const nast = t => esc(String(t).replace(/[\ufe70-\ufefc]/g, c => c.normalize("NFKC")));
 function quranHTML() {
   if (qErr) return `<section class="card"><p>${esc(qErr)}</p><div class="row"><button class="btn primary" id="qRetry">Try again</button></div></section>`;
   if (!QD) return `<section class="card"><p class="note">Loading the Quran.</p></section>`;
   const s = curSurah(), q = S.q, p = q.parts;
   const noVoice = !VOICES.has ? "No device voice in this browser." : "";
-  const head = `<section class="card hero">
-    <div class="eyebrow">Quran, test version: ${QD.surahs.length} surahs</div>
-    <div class="surahs">${QD.surahs.map(x => `<button data-surah="${x.surah}" aria-pressed="${x.surah === s.surah}"><span class="ar" lang="ar">${esc(x.name_ar)}</span><span class="en">${x.surah}. ${esc(x.name_en)}</span></button>`).join("")}</div>
-    <div class="qhead"><h1>${esc(s.name_en)}</h1><span class="ar" lang="ar">${esc(s.name_ar)}</span></div>
-    <div class="note">Surah ${s.surah}, ${s.ayat.length} ayat.</div>
-    <button class="btn primary big" id="playSurah">Play surah</button>
+  const head = `<div class="surahs">${QD.surahs.map(x => `<button data-surah="${x.surah}" aria-pressed="${x.surah === s.surah}"><span class="ar" lang="ar">${esc(x.name_ar)}</span><span class="en">${x.surah}. ${esc(x.name_en)}</span></button>`).join("")}</div>
+  <section class="card ayat cart">
+    <div><div class="ar" lang="ar">${esc(s.name_ar)}</div><h2>${esc(s.name_en)}</h2><div class="note">Surah ${s.surah}, ${s.ayat.length} ayat</div></div>
+    <button class="btn primary big wide" id="playSurah">${ic("play", 1)} Play surah</button>
   </section>
-  <section class="card">
-    <h2>Show</h2>
+  <details class="card about" id="choices" ${choicesOpen ? "open" : ""} style="gap:0;padding-top:6px;padding-bottom:6px"><summary>Choose what to show and play</summary>
+    <h3 class="lab">Show</h3>
     <div class="sets">
       <label class="sw"><input type="checkbox" data-qshow="showEn" ${q.showEn ? "checked" : ""}><span>English</span></label>
       <label class="sw"><input type="checkbox" data-qshow="showUr" ${q.showUr ? "checked" : ""}><span>Urdu</span></label>
     </div>
-    <h2>Play</h2>
+    <h3 class="lab">Play</h3>
     <div class="sets">
       ${swHTML("rec", "Recitation", p.rec)}
       ${swHTML("en", "English translation", p.en)}
@@ -656,45 +951,42 @@ function quranHTML() {
       ${swHTML("ten", "English tafsir", p.ten, !VOICES.en, VOICES.en ? "Device voice" : (noVoice || "No English voice found"))}
       ${swHTML("tur", "Urdu tafsir", p.tur, !VOICES.ur, VOICES.ur ? "Device voice" : (noVoice || "No Urdu voice on this device"))}
     </div>
-    ${VOICES.has && !VOICES.ur ? `<p class="note">This device has no Urdu voice, so the Urdu tafsir cannot be read aloud. It is still shown on screen. A Hindi voice is never used in its place.</p>` : ""}
-    <p class="note">The Urdu translation audio reads the Junagarhi text shown below. Checked by listening for al Fatihah and al Ikhlas on 20 November 2026.</p>
-  </section>`;
+    ${VOICES.has && !VOICES.ur ? `<p class="note" style="margin-bottom:12px">This device has no Urdu voice, so the Urdu tafsir cannot be read aloud. It is still shown on screen. A Hindi voice is never used in its place.</p>` : ""}
+  </details>`;
   const groups = s.tafsir_ur_saadi_groups || [];
   const cards = s.ayat.map((a, i) => {
     const ayahCard = `<article class="card qa" id="qa-${i}">
-      <div class="hhead"><span class="ref"><a href="${qlink(s.surah, a.ayah)}" target="_blank" rel="noopener">Quran ${esc(a.key)}</a></span>
-        <span class="row"><button class="btn big" data-play-ayah="${i}">Play this ayah</button>
-        <button class="btn big" data-play-from="${i}">Play from here</button></span></div>
-      <div class="part"><div class="q-ar" lang="ar">${esc(a.arabic)}</div>
-        <div class="lab">Arabic: King Fahd Glorious Quran Printing Complex, Hafs</div></div>
-      ${q.showEn ? `<div class="part"><div class="lab">English translation: Saheeh International</div><div lang="en">${esc(a.en_saheeh)}</div></div>` : ""}
-      ${q.showUr ? `<div class="part"><div class="lab">Urdu translation: Muhammad Junagarhi</div><div class="ur" lang="ur">${esc(a.ur_junagarhi)}</div></div>` : ""}
-      ${q.showEn ? `<div class="part"><div class="lab">English tafsir: Al Mukhtasar (Tafsir Center for Quranic Studies)</div>${a.tafsir_en_mukhtasar ? `<div lang="en">${esc(a.tafsir_en_mukhtasar)}</div>` : `<div class="note">The source has no Al Mukhtasar text for this ayah.</div>`}</div>` : ""}
+      <a class="reflink" href="${qlink(s.surah, a.ayah)}" target="_blank" rel="noopener">Quran ${esc(a.key)} ${ic("out")}</a>
+      <div class="part"><div class="q-ar" lang="ar">${esc(a.arabic)}</div></div>
+      ${q.showEn ? `<div class="part"><div class="lab">English translation: Saheeh International</div><div class="q-en" lang="en">${esc(a.en_saheeh)}</div></div>` : ""}
+      ${q.showUr ? `<div class="part"><div class="lab">Urdu translation: Muhammad Junagarhi</div><div class="ur" lang="ur">${nast(a.ur_junagarhi)}</div></div>` : ""}
+      ${q.showEn ? `<div class="part taf"><div class="lab">English tafsir: Al Mukhtasar (Tafsir Center for Quranic Studies)</div>${a.tafsir_en_mukhtasar ? `<div class="q-en" lang="en">${esc(a.tafsir_en_mukhtasar)}</div>` : `<div class="note">The source has no Al Mukhtasar text for this ayah.</div>`}</div>` : ""}
+      <div class="qbtns"><button class="btn soft" data-play-ayah="${i}">${ic("play", 1)} This ayah</button><button class="btn" data-play-from="${i}">${ic("next", 1)} From here</button></div>
     </article>`;
     const saadi = q.showUr ? groups.filter(g => g.to === a.ayah).map(g => `<article class="card qa saadi" id="qs-${i}">
-      <div class="hhead"><span class="ref"><a href="${qlink(s.surah, g.from, g.to)}" target="_blank" rel="noopener">Quran ${s.surah}:${g.from} to ${s.surah}:${g.to}</a></span>
-        ${VOICES.ur ? `<button class="btn big" data-play-saadi="${g.to}">Play Urdu tafsir</button>` : ""}</div>
-      <button class="btn big" data-copy-saadi="${g.to}">Copy Urdu tafsir</button>
+      <a class="reflink" href="${qlink(s.surah, g.from, g.to)}" target="_blank" rel="noopener">Quran ${s.surah}:${g.from} to ${s.surah}:${g.to} ${ic("out")}</a>
       <div class="lab">Urdu tafsir: Tafsir as Saadi (Urdu), covering ayat ${g.from} to ${g.to}</div>
-      <div class="ur" lang="ur">${esc(g.text)}</div>
+      <div class="ur" lang="ur">${nast(g.text)}</div>
+      <div class="${VOICES.ur ? "qbtns" : ""}">${VOICES.ur ? `<button class="btn soft" data-play-saadi="${g.to}">${ic("play", 1)} Play</button>` : ""}<button class="btn ${VOICES.ur ? "" : "wide"}" data-copy-saadi="${g.to}">${ic("copy")} Copy Urdu tafsir</button></div>
     </article>`).join("") : "";
     return ayahCard + saadi;
   }).join("");
-  const src = `<section class="card"><h2>Sources</h2><ul class="src">
-    <li>Nothing on this tab is written, reworded or translated by AI. Each text is copied from the source named under it.</li>
+  const src = `<details class="card about" style="padding-top:6px;padding-bottom:6px"><summary>Sources for this tab</summary><ul class="src" style="margin-bottom:12px">
+    <li>Each text is copied word for word from the source named here. Nothing on this tab is reworded or newly translated.</li>
     <li>Arabic: King Fahd Glorious Quran Printing Complex, Hafs data v18 (github.com/ibnhazm/KFGQPC).</li>
     <li>Saheeh International (older edition) and Muhammad Junagarhi: github.com/fawazahmed0/quran-api.</li>
     <li>Al Mukhtasar (English) and Tafsir as Saadi (Urdu): github.com/spa5k/tafsir_api.</li>
-    <li>Audio: recitation by Mishary Alafasy and English by Ibrahim Walk, from everyayah.com. Urdu translation audio of Muhammad Junagarhi, ayah by ayah, from the Internet Archive item "audio-muhammad-junagarhi" (described there as from the King Fahd Complex; not confirmed).</li>
+    <li>Audio: recitation by Mishary Alafasy and English by Ibrahim Walk, from everyayah.com. Urdu translation audio of Muhammad Junagarhi, ayah by ayah, from the Internet Archive item "audio-muhammad-junagarhi" (described there as from the King Fahd Complex; not confirmed). It reads the Junagarhi text shown on this tab: checked by listening for al Fatihah and al Ikhlas on 20 November 2026.</li>
     <li>Tafsir is read by this device's own voice, because no human recording exists. Arabic parts of the tafsir stay on screen and are not read aloud.</li>
-  </ul></section>`;
+  </ul></details>`;
   return head + cards + src;
 }
 function bindQuran(v) {
   const r = $("#qRetry", v); if (r) r.onclick = () => { qErr = ""; render(); loadQuran(); };
   v.querySelectorAll("[data-surah]").forEach(b => b.onclick = () => { const n = +b.dataset.surah; if (n === S.q.surah) return; if (P.playing) stop(); S.q.surah = n; save(); render(); });
-  v.querySelectorAll("[data-qshow]").forEach(c => c.onchange = () => { S.q[c.dataset.qshow] = c.checked; save(); render(); });
+  v.querySelectorAll("[data-qshow]").forEach(c => c.onchange = () => { S.q[c.dataset.qshow] = c.checked; save(); const y = window.scrollY; render(); window.scrollTo(0, y); });
   v.querySelectorAll("[data-qpart]").forEach(c => c.onchange = () => { S.q.parts[c.dataset.qpart] = c.checked; save(); rebuildWhilePlaying(); });
+  const ch = $("#choices", v); if (ch) ch.ontoggle = () => { choicesOpen = ch.open; };
   const ps = $("#playSurah", v); if (ps) ps.onclick = () => { unlock(); start(surahSteps(curSurah()), "surah"); };
   v.querySelectorAll("[data-play-from]").forEach(b => b.onclick = () => { const i = +b.dataset.playFrom; unlock(); start(surahSteps(curSurah()).filter(x => x.pos >= i), "surah"); });
   v.querySelectorAll("[data-play-ayah]").forEach(b => b.onclick = () => { unlock(); start(ayahSteps(curSurah(), +b.dataset.playAyah), "ayah"); });
@@ -721,28 +1013,43 @@ function copyText(t) {
 
 /* Stories tab: its code loads only when the tab is opened (stories/stories.js). */
 let storiesJs = null;
+window.appIcon = ic; window.appStar = star;
 function showStories(v) {
   if (window.Stories) { window.Stories.render(v); return; }
+  band({ title: "Stories", sub: "Stories of the Prophets" });
   v.innerHTML = `<section class="card"><p class="note">Loading the stories.</p></section>`;
   if (!storiesJs) storiesJs = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "stories/stories.js"; s.onload = ok; s.onerror = () => { storiesJs = null; no(); }; document.head.appendChild(s); });
   storiesJs.then(() => { if (view === "stories") window.Stories.render(v); }).catch(() => { v.innerHTML = `<section class="card"><p>The stories could not be loaded. Check your connection, then open the tab again.</p></section>`; });
 }
 function render() {
   const v = $("#view");
-  if (view === "quran") { v.innerHTML = quranHTML(); bindQuran(v); if (!QD && !qErr) loadQuran(); return; }
+  drawnDay = dayKey();
+  if (view === "quran") { band({ title: "Quran", sub: "Arabic, English and Urdu, with tafsir" }); v.innerHTML = quranHTML(); bindQuran(v); if (!QD && !qErr) loadQuran(); return; }
   if (view === "stories") { showStories(v); return; }
-  if (loadErr) { v.innerHTML = `<section class="card"><p>${esc(loadErr)}</p><div class="row"><button class="btn primary" id="retry">Try again</button></div></section>`; $("#retry").onclick = boot; return; }
-  if (!TOPICS) return;
-  if (view === "today") { const t = topicOfDay(); v.innerHTML = topicHTML(t, true); need(t.id); }
-  else if (view === "topics") { if (openTopic) { const t = TOPICS.find(x => x.id === openTopic); v.innerHTML = topicHTML(t, false); need(t.id); } else v.innerHTML = topicsHTML(); }
-  else v.innerHTML = savedHTML();
+  if (view === "saved") { band({ title: "Saved", sub: S.saved.length ? `${S.saved.length} hadith, kept on this device only` : "Your own collection" }); v.innerHTML = savedHTML(); bind(v); return; }
+  if (loadErr || !TOPICS) {
+    band({ title: view === "topics" ? "Topics" : "Today", sub: "" });
+    v.innerHTML = loadErr ? `<section class="card"><p>${esc(loadErr)}</p><div class="row"><button class="btn primary" id="retry">Try again</button></div></section>` : `<section class="card"><p class="note">Loading.</p></section>`;
+    if (loadErr) $("#retry").onclick = boot;
+    return;
+  }
+  if (view === "today") { const t = topicOfDay(); bandToday(t); v.innerHTML = topicHTML(t, true); need(t.id); }
+  else if (openTopic) {
+    const t = TOPICS.find(x => x.id === openTopic);
+    band({ title: t.t, sub: t.sub + ". " + (t.q.length ? t.q.length + " ayat and " : "") + num(t.n) + " hadith.", left: `<button class="round" id="backTop">${ic("back")} Topics</button>` });
+    v.innerHTML = topicHTML(t, false); need(t.id);
+  }
+  else { band({ title: "Topics", sub: num(TOPICS.reduce((s, t) => s + t.n, 0)) + " hadith from the six books, Sahih and Hasan", left: "" }); $("#band").classList.add("deep"); v.innerHTML = topicsHTML(); }
   bind(v);
 }
+/* When the app is opened again the next morning, show the new day. */
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && view === "today" && drawnDay !== dayKey() && !P.playing) { render(); window.scrollTo(0, 0); } });
+let topicsY = 0;
 async function need(id) {
   if (pools[id] || busy) return;
   busy = true;
   try { await pool(id); } catch (e) { loadErr = "The hadith could not be loaded. Check your connection, then tap Try again."; }
-  busy = false; render();
+  busy = false; if (view === "today" || view === "topics") render();
 }
 function findHadith(url) {
   for (const id in pools) { const h = pools[id].find(x => x.url === url); if (h) return h; }
@@ -753,9 +1060,9 @@ function bind(v) {
     const url = b.dataset.save; const i = S.saved.findIndex(x => x.url === url);
     if (i >= 0) { S.saved.splice(i, 1); toast("Removed from Saved."); }
     else { const h = findHadith(url); if (h) { S.saved.push(h); toast("Saved."); } }
-    save(); render();
+    save(); const y = window.scrollY; render(); window.scrollTo(0, y);
   });
-  v.querySelectorAll("[data-topic]").forEach(b => b.onclick = () => { openTopic = +b.dataset.topic; render(); window.scrollTo(0, 0); });
+  v.querySelectorAll("[data-topic]").forEach(b => b.onclick = () => { topicsY = window.scrollY; openTopic = +b.dataset.topic; render(); window.scrollTo(0, 0); });
   /* Listen to every hadith in this topic: the reference, then the English text, then a 3 second pause. */
   const lt = $("#listenTopic");
   if (lt) lt.onclick = () => {
@@ -774,15 +1081,16 @@ function bind(v) {
   if (sf) sf.onsubmit = async (e) => {
     e.preventDefault(); const box = $("#sBox"); const q = box.value.trim(); box.blur();
     Object.assign(SEARCH, { q, codes: null, shown: 0, items: [], msg: "Searching." }); render();
-    try { const r = await runSearch(q); Object.assign(SEARCH, { codes: r.codes, msg: r.msg }); if (r.codes && r.codes.length) await searchMore(); }
+    try { const r = await runSearch(q); Object.assign(SEARCH, { codes: r.codes, msg: r.msg, find: r.find || [] }); if (r.codes && r.codes.length) await searchMore(); }
     catch (err) { SEARCH.msg = "The search could not be completed. Check your connection, then try again."; }
     render();
   };
-  const sm = $("#sMore"); if (sm) sm.onclick = async () => { sm.disabled = true; sm.textContent = "Loading."; try { await searchMore(); } catch (e) { toast("Could not load more. Check your connection."); } const y = window.scrollY; render(); window.scrollTo(0, y); };
+  const sc = $("#sClear"); if (sc) sc.onclick = () => { Object.assign(SEARCH, { q: "", codes: null, shown: 0, items: [], msg: "", find: [] }); render(); window.scrollTo(0, 0); };
+  const sm = $("#sMore"); if (sm) sm.onclick = async () => { sm.disabled = true; sm.textContent = "Loading"; try { await searchMore(); } catch (e) { toast("Could not load more. Check your connection."); } const y = window.scrollY; render(); window.scrollTo(0, y); };
   v.querySelectorAll("[data-more]").forEach(b => b.onclick = () => { S.sets = S.sets || {}; const k = b.dataset.more; const keep = {}; for (const x in S.sets) if (x.startsWith("t") || x === dayKey()) keep[x] = S.sets[x]; keep[k] = (keep[k] || 0) + 1; S.sets = keep; save(); render(); window.scrollTo(0, 0); });
-  const mr = $("#markRead"); if (mr) mr.onclick = () => { const k = dayKey(); if (S.read.includes(k)) S.read = S.read.filter(x => x !== k); else S.read.push(k); save(); render(); };
-  const at = $("#arToggle"); if (at) at.onclick = () => { S.arabic = !S.arabic; save(); render(); };
-  const bk = $("#back"); if (bk) bk.onclick = () => { openTopic = null; render(); window.scrollTo(0, 0); };
+  const mr = $("#markRead"); if (mr) mr.onclick = () => { const k = dayKey(); if (S.read.includes(k)) S.read = S.read.filter(x => x !== k); else S.read.push(k); save(); const y = window.scrollY; render(); window.scrollTo(0, y); };
+  const at = $("#arToggle"); if (at) at.onclick = () => { S.arabic = !S.arabic; save(); render(); $("#arToggle").scrollIntoView({ block: "center" }); };
+  [$("#back"), $("#backTop")].forEach(bk => { if (bk) bk.onclick = () => { openTopic = null; render(); window.scrollTo(0, topicsY); }; });
 }
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => setView(b.dataset.view));
 async function boot() {
@@ -791,6 +1099,8 @@ async function boot() {
   render();
 }
 initStore();
+markTab();
+render();
 boot();
 </script>
 </body>
