@@ -1,274 +1,433 @@
-/* Pictures for the story of Nuh: one scene per screen, in screen order (29 screens).
-   Rules: Nuh (and any prophet), angels and Satan are never drawn. Effects only: light, tools that
-   move, the Ark. People and animals are simple shapes with no face. Captions give the reference
-   from the screen's text (or the book page when the text gives none), then "Picture is illustrative." */
+/* Pictures for the story of Nuh: one scene for each screen, in screen order (29 screens).
+   Rules: Nuh (and any prophet), angels, honoured women and Satan are never drawn. The call and the message are
+   shown only as light on the land. The righteous men are not drawn either. Tools that build the Ark move by
+   themselves. People and animals are simple shapes with no face. The idols are plain stones.
+   Captions give the reference from the screen's text, or the book page when the text gives none.
+   Each scene: cap (caption), alt (words for a screen reader), dur (length of its sequence in seconds),
+   still (the moment shown when Reduce Motion is on), build(K) that returns draw(t) and cam(t). */
 (function () {
   "use strict";
-  /* A layered landscape shared by most scenes. */
-  function land(svg, SP, o) {
-    const { el } = SP;
-    const defs = svg.querySelector("defs");
-    const L = {};
-    L.sky = SP.sky(svg, defs);
-    if (o.stars) L.stars = SP.stars(el("g", {}, svg), 60, o.seed || 3);
-    if (o.moon) L.moon = SP.moon(el("g", {}, svg), o.moon[0], o.moon[1], o.moon[2] || 11);
-    if (o.sun) L.sun = SP.sun(el("g", {}, svg), o.sun[0], o.sun[1], o.sun[2] || 20, o.sunColor);
-    L.far = el("g", {}, svg);
-    L.cloudsFar = SP.clouds(L.far, [[20, 38, 1.6, 3], [190, 26, 2.2, 3], [350, 40, 1.8, 3]], 600);
-    L.mFar = el("g", {}, svg); SP.mountains(L.mFar, o.horizon || 232, o.farPeaks || [[0, 82, 80], [170, 100, 100], [320, 78, 90], [470, 92, 90], [600, 70, 80]], o.farColor || "#A7B6C6");
-    L.mNear = el("g", {}, svg); SP.mountains(L.mNear, o.horizon || 232, o.nearPeaks || [[30, 47, 60], [190, 57, 80], [360, 42, 70], [520, 52, 70], [660, 37, 60]], o.nearColor || "#7F93A6");
-    L.cloudsNear = SP.clouds(el("g", {}, svg), [[110, 64, 1.7, 7], [280, 70, 2, 7]], 600);
-    L.extraBack = el("g", {}, svg);
-    if (o.hills !== false) L.hills = SP.hills(el("g", {}, svg), (o.horizon || 232) - 4, o.seed || 5, o.hillColor || "#9CC07A", 14);
-    L.ground = SP.ground(svg, o.horizon || 232, o.groundColor || "#8DB86B");
-    L.groundG = el("g", {}, svg);
-    if (o.field) L.field = SP.field(L.groundG, o.field[0], o.field[1], o.field[2], o.field[3] || 4, o.seed || 11);
-    L.trees = (o.trees || []).map(([x, y, s, palm]) => SP.tree(L.groundG, x, y, s, palm));
-    L.houses = (o.houses || []).map(([x, y, w, h, c]) => SP.house(L.groundG, x, y, w, h, c));
-    L.content = el("g", {}, svg);
-    L.front = el("g", {}, svg);
-    L.update = function (t, s) {
-      L.sky.set(SP.skyMix(s.sky));
-      const night = s.night || 0;
-      if (L.stars) L.stars.update(t, night);
-      if (L.moon) L.moon.update(t, s.moonO === undefined ? night : s.moonO);
-      if (L.sun) L.sun.update(t, s.sunO === undefined ? 1 - night : s.sunO);
-      const cc = SP.rgb(SP.mixc(SP.mixc([244, 246, 250], [58, 68, 82], s.storm || 0), [70, 76, 100], night * 0.7));
-      L.cloudsFar.update(t * (1 + (s.storm || 0) * 2), cc, s.cloudO === undefined ? 1 : s.cloudO);
-      L.cloudsNear.update(t * (1 + (s.storm || 0) * 2), SP.rgb(SP.mixc(SP.mixc([250, 251, 253], [44, 52, 64], s.storm || 0), [60, 66, 90], night * 0.7)), s.cloudO === undefined ? 1 : s.cloudO);
-      const pan = s.pan || 0;
-      L.mFar.setAttribute("transform", "translate(" + SP.f1(-pan * 0.5) + ",0)");
-      L.mNear.setAttribute("transform", "translate(" + SP.f1(-pan) + ",0)");
-      const dim = night * 0.55 + (s.storm || 0) * 0.3;
-      L.mFar.setAttribute("opacity", SP.f1(1 - dim * 0.4)); L.mNear.setAttribute("opacity", SP.f1(1 - dim * 0.3));
-      L.ground.setAttribute("fill", SP.rgb(SP.mixc(SP.mixc([141, 184, 107], [196, 170, 112], s.dry || 0), [40, 56, 50], dim)));
-      if (L.hills) L.hills.setAttribute("fill", SP.rgb(SP.mixc(SP.mixc([156, 192, 122], [204, 182, 128], s.dry || 0), [46, 62, 58], dim)));
-      L.groundG.setAttribute("opacity", SP.f1(1 - dim * 0.35));
-      if (L.field) L.field.update(t, s.wind || 0, s.dry || 0);
-      L.trees.forEach(tr => tr.update(t, s.wind || 0, s.dry));
-      L.houses.forEach((h, i) => h.light(s.lamps === undefined ? night : s.lamps * (0.85 + 0.15 * Math.sin(t * 5 + i))));
-    };
-    return L;
-  }
-  const VILLAGE = [[40, 232, 26, 18], [74, 236, 22, 15], [250, 233, 28, 19], [286, 237, 22, 16], [318, 232, 26, 18]];
-  const TREES = [[18, 236, 0.9], [118, 238, 0.75], [214, 236, 0.8, true], [356, 240, 0.9]];
+  const { cl, lerp, ph, lin, ease, pop, wob, rng, hx, mix, TAU } = window.SP;
+  const VR = ["#8A6E52", "#6E6A8A", "#A8643E", "#55766E", "#9A8A5E", "#86525A"], VC = ["#EBDDC2", "#D8C39A", "#F2ECE0", "#C9B7A0", "#E3CFA8", "#D9D2C6"];
+  const folk = (i, o) => ({ robe: VR[i % 6], cloth: VC[(i * 5) % 6], head: ["turban", "ghutra", "turban", "cap", "turban", "ghutra"][i % 6], ...o });
+  const rich = (i, o) => ({ robe: ["#5C3F7E", "#8A2E3E", "#1F5E66", "#8A5A1E"][i % 4], trim: ["#E9BC54", "#EBCB72", "#E9BC54", "#F3DB9C"][i % 4], cloth: ["#F6ECD6", "#F0DCAE", "#F8F2E6", "#EBD5C4"][i % 4], gem: ["#D03A30", "#2E8AAA", "#2E9A5A", "#D03A30"][i % 4], cape: ["#8A2E4E", "#5A1E2E", "#174850", "#6A3E14"][i % 4], ...o });
+  const poor = (i, o) => ({ short: 1, robe: ["#BFA477", "#A98558", "#CDB98F", "#A08D68", "#B7966A"][i % 5], cloth: ["#DCCCA6", "#BCA57E", "#E8DEC6", "#A99372", "#D2BE98"][i % 5], head: ["cap", "turban", "cap", "turban", "ghutra"][i % 5], sash: "#6A5238", ...o });
+  const DARKC = ["#8B97A4", "#5C6874", "#2F3944"], NIGHTC = ["#A9BCE4", "#6B80B4", "#33416E"], WARMC = ["#FFF6E4", "#FBDCB8", "#D8A89A"];
+  /* A person who walks from x0 to x1 between two times, then stands */
+  const go = (K, o, x0, x1, t0, t1, y, s, face) => { const t = K.t, f = lin(t, t0, t1), x = lerp(x0, x1, f), mv = f > 0 && f < 1, d = Math.sign(x1 - x0) || 1; K.man(x, y, s, { ...o, dir: mv ? d : f >= 1 ? face || d : d, walk: mv ? Math.abs(x - x0) / s : undefined, gait: cl((t - t0) * 4) * cl((t1 - t) * 4) }); return x; };
+  const grow = (K, x, y, k, fn) => { if (k <= 0.01) return; K.at(x, y, 1, k, 0, fn); };
+  const smoke = (K, x, y, s, a, c) => { for (let i = 0; i < 6; i++) { const f = (K.t * 0.13 + i / 6) % 1; K.mist(x + Math.sin(K.t * 0.7 + i) * 3 * f + f * 16 * s, y - f * 48 * s, (4 + f * 13) * s, (4 + f * 11) * s, c || "#F0ECE6", a * (1 - f) * cl(f * 6)); } };
+  const mat = (K, x, y, w, c, c2) => { const g = K.g; K.fill(new Path2D("M" + (x - w * 0.5) + " " + y + " L" + (x - w * 0.36) + " " + (y - w * 0.3) + " L" + (x + w * 0.36) + " " + (y - w * 0.3) + " L" + (x + w * 0.5) + " " + y + " Z"), K.c(c)); K.fill(new Path2D("M" + (x - w * 0.40) + " " + (y - w * 0.045) + " L" + (x - w * 0.295) + " " + (y - w * 0.255) + " L" + (x + w * 0.295) + " " + (y - w * 0.255) + " L" + (x + w * 0.40) + " " + (y - w * 0.045) + " Z"), K.c(c2)); K.fill(new Path2D("M" + (x - w * 0.26) + " " + (y - w * 0.08) + " L" + (x - w * 0.15) + " " + (y - w * 0.18) + " Q" + x + " " + (y - w * 0.27) + " " + (x + w * 0.15) + " " + (y - w * 0.18) + " L" + (x + w * 0.26) + " " + (y - w * 0.08) + " Z"), K.c(c, 0, 1, 1.16)); void g; };
+  const lantern = (K, x, y, s, a) => { K.at(x, y, s, s, 0, () => { K.line("M0 0 L0 3", K.c("#4A3828"), 0.7); K.fill("M-2.6 3 L2.6 3 L3.2 10 L-3.2 10 Z", K.raw("#FFD27A", 0.35 + 0.65 * a)); K.line("M-2.6 3 L2.6 3 M-3.2 10 L3.2 10 M-2.6 3 L-3.2 10 M2.6 3 L3.2 10", K.c("#4A3828"), 0.9); }); K.glow(x, y + 6.5 * s, 46 * s, "#FFAE48", 0.62 * a * (0.9 + 0.1 * wob(K.t * 6, x))); };
+  const river = (K, y0, y1, x0, xs, c, seed) => { const g = K.g, n = 16, L = [], Q = []; for (let i = 0; i <= n; i++) { const f = i / n, y = lerp(y0, y1, Math.pow(f, 1.5)), w = 1.5 + 58 * Math.pow(f, 1.7), x = x0 + Math.sin(f * 5.2 + (seed || 0)) * xs * (0.25 + f); L.push([x - w, y]); Q.push([x + w * 1.05, y]); } g.beginPath(); L.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); Q.reverse().forEach(p => g.lineTo(p[0], p[1])); g.closePath(); g.fillStyle = K.lg(0, y0, 0, y1, [[0, K.c(c[0])], [1, K.c(c[1])]]); g.fill(); g.strokeStyle = K.c("#5E8A3E", 0, 0.5, 0.8); g.lineWidth = 1.2; g.stroke(); g.beginPath(); for (let i = 1; i < 30; i++) { const f = i / 30, k = Math.min(n - 1, f * n | 0), a = L[k], b = Q[n - k]; if (!a || !b) continue; const y = lerp(y0, y1, Math.pow(f, 1.5)), w = (b[0] - a[0]) * 0.3, x = (a[0] + b[0]) / 2 + Math.sin(K.t * 0.8 + i * 2.4) * w * 0.8; g.moveTo(x - w * 0.4, y); g.lineTo(x + w * 0.4, y); } g.strokeStyle = K.c("#FFFFFF", 0, 0.5, 1.1); g.lineWidth = 0.9; g.stroke(); };
+  const cracks = (K, y0, a) => K.alpha(a, () => K.spr("cracks" + y0, -140, y0, 660, 480 - y0, g => { const r = rng(12), rows = 9, V = []; for (let j = 0; j <= rows; j++) { const f = Math.pow(j / rows, 1.75), y = y0 + 4 + f * (470 - y0), sp = 12 + f * 92, row = []; for (let i = -1; i < 660 / sp + 2; i++) row.push([-140 + (i + (j % 2) * 0.5) * sp + (r() - 0.5) * sp * 0.6, y + (r() - 0.5) * sp * 0.22]); V.push([row, sp]); } const ln = (p, q, w) => { const m = [(p[0] + q[0]) / 2 + (r() - 0.5) * w * 6, (p[1] + q[1]) / 2 + (r() - 0.5) * w * 2]; for (const [c, o, lw] of [["#FFF1CC", w * 0.4, w * 0.8], ["#7E5A34", 0, w]]) { g.beginPath(); g.moveTo(p[0], p[1] + o); g.lineTo(m[0], m[1] + o); g.lineTo(q[0], q[1] + o); g.strokeStyle = K.c(c, 0, 0.75); g.lineWidth = lw; g.lineCap = "round"; g.stroke(); } }; for (let j = 0; j < rows; j++) { const [A, sp] = V[j], [B] = V[j + 1], w = 0.35 + sp * 0.026; for (let i = 0; i < A.length - 1; i++) { if (r() > 0.12) ln(A[i], A[i + 1], w); let best = B[0]; for (const q of B) if (Math.abs(q[0] - A[i][0]) < Math.abs(best[0] - A[i][0])) best = q; ln(A[i], best, w); } } }));
+  const lamplit = (K, x, y, r, a) => K.glow(x, y, r, "#FFB04A", a * (0.92 + 0.08 * wob(K.t * 5, x)));
+  const S = [];
 
-  const scenes = [
-    /* 0 After Adam: the descendants spread, built villages and grew crops */
-    { kind: "loop", cap: "Book page 9.", alt: "A peaceful valley at sunrise with houses and green fields",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [300, 78], houses: VILLAGE, trees: TREES, field: [110, 244, 130, 5] }); const bs = [0, 1, 2].map(i => SP.bird(L.front));
-        return { update(t) { L.update(t, { sky: [["dawn", 1 - SP.cl(t / 14)], ["day", SP.cl(t / 14)]], wind: 0.1, lamps: 0, cloudO: 0.45 }); L.sun.move(300, 150 - Math.min(t, 14) * 5); bs.forEach((b, i) => b.draw(((t * 18 + i * 40) % 460) - 40, 70 + i * 9 + Math.sin(t + i) * 4, 0.9, t, i)); } }; } },
-    /* 1 Satan's envy: the text asks how he could be content. Shown only as the light dimming over the land. */
-    { kind: "loop", cap: "Book page 9.", alt: "Evening over the village as dark clouds gather",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [80, 150, 18, "#F3B266"], houses: VILLAGE, trees: TREES });
-        return { update(t) { const k = 0.5 + 0.5 * Math.sin(t * 0.25); L.update(t, { sky: [["dusk", 1], ["storm", 0.4 + 0.4 * k]], storm: 0.3 + 0.3 * k, wind: 0.3, lamps: 0.6, sunO: 0.85 }); }, camera(t) { return [190 + Math.sin(t * 0.1) * 8, 160, 360]; } }; } },
-    /* 2 Satan's idea */
-    { kind: "loop", cap: "Book page 10.", alt: "The village at night with wind moving the trees",
-      build(svg, d, SP) { const L = land(svg, SP, { stars: true, moon: [90, 60], houses: VILLAGE, trees: TREES });
-        return { update(t) { L.update(t, { sky: [["night", 1]], night: 1, wind: 0.45 + 0.25 * Math.sin(t * 0.7), cloudO: 0.7 }); } }; } },
-    /* 3 a cleverer way */
-    { kind: "loop", cap: "Book page 10.", alt: "Clouds drifting across the moon above the sleeping village",
-      build(svg, d, SP) { const L = land(svg, SP, { stars: true, moon: [250, 56, 13], houses: VILLAGE.slice(2), trees: TREES });
-        return { update(t) { L.update(t, { sky: [["night", 1]], night: 1, wind: 0.2, cloudO: 0.95, lamps: 0.2 }); }, camera(t) { return [230, 150 - Math.sin(t * 0.15) * 10, 300]; } }; } },
-    /* 4 Satan's trick: righteous men who worshipped night and day. Shown as lit homes under the stars. */
-    { kind: "loop", cap: "Book page 10.", alt: "Lamps glowing in a few homes under a starry sky",
-      build(svg, d, SP) { const L = land(svg, SP, { stars: true, houses: VILLAGE, trees: TREES, seed: 8 });
-        return { update(t) { L.update(t, { sky: [["night", 1]], night: 1, wind: 0.05, lamps: 0.95, cloudO: 0.35 }); } }; } },
-    /* 5 Pictures of the righteous men: plain frames on a wall, no figures */
-    { kind: "loop", cap: "Book page 11.", alt: "A sunlit courtyard wall with plain painted panels",
-      build(svg, d, SP) { const { el } = SP; const L = land(svg, SP, { sun: [60, 60], trees: [[20, 236, 0.9], [360, 238, 0.8]], hills: false });
-        const wall = el("g", {}, L.content); el("rect", { x: 70, y: 150, width: 240, height: 86, fill: "#D9BF97" }, wall); el("rect", { x: 66, y: 146, width: 248, height: 6, fill: "#A9875E" }, wall);
-        const cols = ["#7FA6B8", "#B88F6A", "#8FAF7A"]; [100, 165, 230].forEach((x, i) => { el("rect", { x: x - 2, y: 166, width: 54, height: 44, fill: "#6E5236" }, wall); el("rect", { x, y: 168, width: 50, height: 40, fill: cols[i] }, wall); el("path", { d: "M" + x + " 200 Q" + (x + 25) + " " + (185 - i * 4) + " " + (x + 50) + " 196 L" + (x + 50) + " 208 L" + x + " 208 Z", fill: "#00000022" }, wall); });
-        const light = el("rect", { x: 70, y: 150, width: 240, height: 86, fill: "#FFF4D0", opacity: 0 }, wall);
-        return { update(t) { L.update(t, { sky: [["day", 1]], wind: 0.1 }); light.setAttribute("opacity", SP.f1(0.06 + 0.05 * Math.sin(t * 0.6))); }, camera(t) { return [190 + Math.sin(t * 0.12) * 12, 180, 300]; } }; } },
-    /* 6 From pictures to statues (full): stone statues rise one by one, faceless pillars */
-    { kind: "full", dur: 12, cap: "Book page 11.", alt: "Plain stone statues appear one after another in a courtyard",
-      build(svg, d, SP) { const { el } = SP; const L = land(svg, SP, { sun: [320, 70], houses: [[20, 232, 30, 20], [330, 234, 30, 20]], trees: [[70, 238, 0.7]] });
-        const floor = el("rect", { x: 80, y: 228, width: 230, height: 16, fill: "#CDB892" }, L.content);
-        const ps = [110, 150, 190, 230, 270].map((x, i) => { const g = el("g", {}, L.content); SP.pillar(g, x, 236, 34 + (i % 2) * 6); return g; });
-        const dust = SP.chips(L.content, 190, 236, 24, 2);
-        return { update(t) { L.update(t, { sky: [["day", 1]], wind: 0.1 }); ps.forEach((g, i) => { const k = SP.ph(t, 1 + i * 1.8, 2.6 + i * 1.8); g.setAttribute("opacity", SP.f1(k)); g.setAttribute("transform", "translate(0," + SP.f1((1 - k) * 18) + ")"); }); dust.update(t, t < 10); }, camera(t) { const z = SP.ph(t, 0, 10); return [190, SP.lerp(160, 190, z), SP.lerp(380, 280, z)]; } }; } },
-    /* 7 From statues to idols: five idols named in 71:23, people bowing (faceless) */
-    { kind: "loop", cap: "Quran 71:23. Picture is illustrative.", alt: "Five stone idols in a row with people bowing before them at dusk",
-      build(svg, d, SP) { const { el } = SP; const L = land(svg, SP, { sun: [60, 140, 18, "#F3B266"], trees: [[20, 236, 0.8], [362, 236, 0.9]], houses: [[300, 230, 30, 20]] });
-        [110, 145, 180, 215, 250].forEach((x, i) => SP.pillar(L.content, x, 226, 30 + (i === 2 ? 10 : 0), "#8E8981"));
-        const smoke = el("path", { fill: "none", stroke: "#C9C2B8", "stroke-width": 2, opacity: 0.6, "stroke-linecap": "round" }, L.content);
-        const ppl = SP.crowd(L.content, [[120, 262, 1], [150, 266, 1.05], [184, 263, 1], [218, 266, 1.05], [248, 262, 0.95]], { color: "#7C6A5A" });
-        return { update(t) { L.update(t, { sky: [["dusk", 1]], wind: 0.15, lamps: 0.5, sunO: 0.9 }); ppl.forEach((p, i) => p.draw(t, false, 0, 0, 20 + 55 * Math.max(0, Math.sin(t * 0.8 + i * 0.5)))); let dd = "M 300 222"; for (let k = 1; k < 8; k++) dd += " Q" + SP.f1(300 + Math.sin(t + k) * 6) + " " + (222 - k * 8) + " " + SP.f1(300 + Math.sin(t * 1.2 + k) * 4) + " " + (222 - k * 10); smoke.setAttribute("d", dd); } }; } },
-    /* 8 Allah's anger: the rain held back, small harvests (as the book says) */
-    { kind: "loop", cap: "Book page 12. Picture is illustrative.", alt: "Dry cracked land under a hot pale sky with withered crops",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [190, 60, 24, "#F7E2A0"], houses: VILLAGE, trees: [[118, 238, 0.75], [356, 240, 0.9]], field: [110, 244, 130, 5], groundColor: "#C4AA70" }); SP.cracks(L.groundG, 240, 6);
-        return { update(t) { L.update(t, { sky: [["drought", 1]], dry: 1, wind: 0.05, cloudO: 0 }); }, camera(t) { return [190, 170 + Math.sin(t * 0.2) * 6, 340]; } }; } },
-    /* 9 The messenger: Allah chooses whom He wills. Light only. */
-    { kind: "loop", cap: "Book page 13. Picture is illustrative.", alt: "Soft light falling from the sky onto the land",
-      build(svg, d, SP) { const L = land(svg, SP, { houses: VILLAGE, trees: TREES }); const rays = SP.lightRays(L.extraBack, 190, -20);
-        return { update(t) { L.update(t, { sky: [["clear", 1]], wind: 0.1, cloudO: 0.6 }); rays.update(t, 0.75); } }; } },
-    /* 10 Man or angel: ordinary people living ordinary lives */
-    { kind: "loop", cap: "Book page 13.", alt: "Village people walking between houses on a bright day",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [320, 60], houses: VILLAGE, trees: TREES, field: [120, 246, 110, 3] }); const w = SP.crowd(L.content, [[0, 252, 1], [0, 258, 0.9], [0, 255, 1.05]], { color: "#7D8C6A" });
-        return { update(t) { L.update(t, { sky: [["day", 1]], wind: 0.15 }); w.forEach((p, i) => { p.st.x = ((t * (10 + i * 3) + i * 140) % 480) - 50; p.st.dir = 1; p.draw(t, true); }); } }; } },
-    /* 11 Nuh the Messenger: his call is shown as light on the land, never as a figure */
-    { kind: "loop", cap: "Quran 71:1 and 26:107. Picture is illustrative.", alt: "Morning light spreading over the village",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [190, 120, 22], houses: VILLAGE, trees: TREES }); const rays = SP.lightRays(L.extraBack, 190, 100);
-        return { update(t) { const k = SP.ph(t, 0, 8); L.update(t, { sky: [["dawn", 1 - k], ["clear", k]], wind: 0.1, lamps: 1 - k }); L.sun.move(190, 120 - k * 40); rays.update(t, 0.5 * k); }, camera(t) { return [190, 170 - SP.ph(t, 0, 8) * 15, 340]; } }; } },
-    /* 12 What answer did his people give (full): the people turn away */
-    { kind: "full", dur: 11, cap: "Quran 26:107 and 23:24. Picture is illustrative.", alt: "A crowd gathers, then people shake their heads and walk away",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [330, 70], houses: VILLAGE, trees: TREES }); const rays = SP.lightRays(L.extraBack, 190, 60);
-        const spots = [[120, 262], [140, 270], [165, 264], [205, 266], [228, 271], [250, 263], [180, 276], [105, 274], [270, 275]];
-        const ppl = SP.crowd(L.content, spots.map(([x, y], i) => [x, y, 1 + (i % 3) * 0.05, ["#7C6A5A", "#6F7F8C", "#8A6E52"][i % 3]]));
-        return { update(t) { L.update(t, { sky: [["day", 1]], wind: 0.12 }); rays.update(t, 0.35);
-          ppl.forEach((p, i) => { const [x0, y0] = spots[i]; const turn = SP.ph(t, 3 + i * 0.25, 3.6 + i * 0.25); const go = SP.cl((t - 5 - i * 0.3) / 6); const side = x0 < 190 ? -1 : 1; p.st.x = x0 + side * go * 210; p.st.y = y0; p.st.dir = turn > 0.5 ? side : -side; const shake = t > 2 && t < 4.5 ? Math.sin(t * 10 + i) * 6 : 0; p.draw(t, go > 0.01 && go < 1, 0, shake); }); },
-          camera(t) { const z = SP.ph(t, 0, 3) * (1 - SP.ph(t, 6, 10)); return [190, SP.lerp(160, 200, z), SP.lerp(380, 280, z)]; } }; } },
-    /* 13 some said he only wanted to be a leader */
-    { kind: "loop", cap: "Book page 15.", alt: "People talking in small groups in the market",
-      build(svg, d, SP) { const { el } = SP; const L = land(svg, SP, { sun: [60, 70], houses: VILLAGE, trees: TREES });
-        [[150, 232], [205, 232]].forEach(([x, y]) => { el("rect", { x, y: y - 16, width: 36, height: 16, fill: "#B98C5A" }, L.content); el("path", { d: "M" + (x - 3) + " " + (y - 16) + " L" + (x + 18) + " " + (y - 26) + " L" + (x + 39) + " " + (y - 16) + " Z", fill: "#C65D3B" }, L.content); });
-        const ppl = SP.crowd(L.content, [[110, 262, 1], [124, 264, 1], [250, 262, 1], [264, 265, 1.05], [278, 262, 0.95]], { color: "#8A6E52" });
-        return { update(t) { L.update(t, { sky: [["day", 1]], wind: 0.1 }); ppl.forEach((p, i) => { p.st.dir = i % 2 ? -1 : 1; p.draw(t, false, 0, Math.sin(t * 2 + i) * 5); }); } }; } },
-    /* 14 Nuh and his people: worshipping stones */
-    { kind: "loop", cap: "Quran 7:59. Picture is illustrative.", alt: "People gathered around stone idols in the late afternoon",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [300, 110, 18, "#F3C27A"], trees: TREES, houses: [[20, 232, 28, 18]] });
-        [150, 190, 230].forEach((x, i) => SP.pillar(L.content, x, 228, 34 + (i === 1 ? 8 : 0), "#8E8981"));
-        const ppl = SP.crowd(L.content, [[130, 264, 1], [170, 268, 1.05], [210, 266, 1], [250, 263, 0.95]], { color: "#7C6A5A" });
-        return { update(t) { L.update(t, { sky: [["dusk", 0.5], ["day", 0.5]], wind: 0.12 }); ppl.forEach((p, i) => p.draw(t, false, 0, 0, 10 + 45 * Math.max(0, Math.sin(t * 0.7 + i)))); } }; } },
-    /* 15 The council: we see that you are in clear error */
-    { kind: "loop", cap: "Quran 7:59 to 62. Picture is illustrative.", alt: "The rich men of the council seated together under an awning",
-      build(svg, d, SP) { const { el } = SP; const L = land(svg, SP, { sun: [320, 60], trees: [[30, 236, 0.9], [350, 238, 0.85, true]], hills: true });
-        el("rect", { x: 110, y: 186, width: 160, height: 6, fill: "#7A2E2E" }, L.content); [114, 262].forEach(x => el("rect", { x, y: 190, width: 4, height: 46, fill: "#6B4A2B" }, L.content));
-        el("rect", { x: 120, y: 228, width: 140, height: 10, rx: 3, fill: "#B9524A" }, L.content);
-        const ppl = SP.crowd(L.content, [[140, 232, 1.05], [168, 232, 1.1], [196, 232, 1.1], [224, 232, 1.05], [250, 232, 1]], { color: "#5C4A7A", headcloth: "#E8DCC0" });
-        return { update(t) { L.update(t, { sky: [["day", 1]], wind: 0.1 }); ppl.forEach((p, i) => { p.st.dir = i < 2 ? 1 : -1; p.draw(t, false, 0, Math.sin(t * 1.5 + i) * 4); }); } }; } },
-    /* 16 The lowliest follow you: a few working people, the rich apart */
-    { kind: "loop", cap: "Quran 26:111 and 26:114 to 115. Picture is illustrative.", alt: "A few working people with tools on one side, richly dressed people apart on the other",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [70, 60], houses: VILLAGE.slice(0, 2), trees: TREES, field: [40, 248, 110, 3] });
-        const poor = SP.crowd(L.content, [[70, 264, 1], [92, 268, 0.95], [114, 264, 1]], { color: "#8A7A62" });
-        const rich = SP.crowd(L.content, [[262, 262, 1.1], [286, 266, 1.1], [310, 262, 1.05]], { color: "#5C4A7A", headcloth: "#E8DCC0" });
-        const h = SP.hammer(L.content, 128, 246);
-        return { update(t) { L.update(t, { sky: [["day", 1]], wind: 0.15 }); poor.forEach((p, i) => p.draw(t, false, 0, 0, 25 * Math.max(0, Math.sin(t * 3 + i)))); rich.forEach((p, i) => { p.st.dir = -1; p.draw(t, false, 0, -4); }); h.update(t, true); } }; } },
-    /* 17 who could deliver me from Allah if I drive them away: the believers' small house at evening */
-    { kind: "loop", cap: "Quran 11:30. Picture is illustrative.", alt: "A small group of believers outside a lit house at evening",
-      build(svg, d, SP) { const L = land(svg, SP, { stars: true, moon: [310, 60, 10], houses: [[160, 236, 46, 28]], trees: [[100, 238, 0.85], [280, 238, 0.9, true]] });
-        const ppl = SP.crowd(L.content, [[140, 262, 1], [228, 262, 1], [246, 266, 0.95]], { color: "#8A7A62" });
-        return { update(t) { L.update(t, { sky: [["dusk", 0.4], ["night", 0.6]], night: 0.7, wind: 0.05, lamps: 1 }); ppl.forEach((p, i) => { p.st.dir = i ? -1 : 1; p.draw(t, false); }); } }; } },
-    /* 18 The argument of the rich: fine clothes and plenty */
-    { kind: "loop", cap: "Book page 16.", alt: "Rich people in fine clothes walking past market stalls full of goods",
-      build(svg, d, SP) { const { el } = SP; const L = land(svg, SP, { sun: [60, 60], houses: VILLAGE, trees: TREES });
-        [[120, 236], [200, 236]].forEach(([x, y], i) => { el("rect", { x, y: y - 18, width: 46, height: 18, fill: "#A87A4A" }, L.content); el("path", { d: "M" + (x - 4) + " " + (y - 18) + " L" + (x + 23) + " " + (y - 30) + " L" + (x + 50) + " " + (y - 18) + " Z", fill: i ? "#3E7D8C" : "#B9524A" }, L.content); for (let k = 0; k < 5; k++) el("circle", { cx: x + 6 + k * 8, cy: y - 21, r: 3, fill: ["#E3A33A", "#C8482E", "#7DAA3E", "#E3C43A", "#A8473A"][k] }, L.content); });
-        const r = SP.crowd(L.content, [[0, 264, 1.1], [0, 268, 1.1]], { color: "#5C4A7A", headcloth: "#E8DCC0" });
-        return { update(t) { L.update(t, { sky: [["day", 1]], wind: 0.1 }); r.forEach((p, i) => { p.st.x = ((t * 9 + i * 22) % 460) - 40; p.draw(t, true); }); } }; } },
-    /* 19 Nuh's call: rain sent, crops blessed, the heavens, the sun and the moon */
-    { kind: "loop", cap: "Quran 71:2 to 4. Picture is illustrative.", alt: "Gentle rain over green fields, then the sun and moon crossing the sky",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [80, 80], moon: [300, 70, 10], stars: true, houses: VILLAGE, trees: TREES, field: [110, 244, 130, 5] }); const rn = SP.rain(L.front, 40, 3);
-        return { update(t) { const c = (t % 24) / 24; const night = SP.cl(Math.sin(c * Math.PI * 2 - 1.2) * 1.4); L.update(t, { sky: [["clear", 1 - night], ["night", night]], night, wind: 0.2, sunO: 1 - night, moonO: night }); L.sun.move(SP.lerp(20, 360, c), 80 + Math.abs(c - 0.5) * 60); rn.update(t, c < 0.25 ? 0.5 : 0, 40); } }; } },
-    /* 20 they put their fingers in their ears */
-    { kind: "loop", cap: "Book page 17.", alt: "People walking away with their hands over their ears",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [330, 70], houses: VILLAGE, trees: TREES }); const ppl = SP.crowd(L.content, [[0, 262, 1], [0, 268, 1.05], [0, 264, 0.95], [0, 270, 1]], { color: "#7C6A5A" });
-        return { update(t) { L.update(t, { sky: [["day", 1]], wind: 0.1 }); ppl.forEach((p, i) => { p.st.x = 380 - (((t * 11 + i * 50) % 460)); p.st.dir = -1; p.draw(t, true, 0.95); }); } }; } },
-    /* 21 Nuh's prayer (full): nine hundred and fifty years pass, day after night */
-    { kind: "full", dur: 14, cap: "Quran 29:14, 11:36 and 11:32. Picture is illustrative.", alt: "Days and nights pass quickly over the village, season after season",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [80, 80], moon: [300, 70, 10], stars: true, houses: VILLAGE, trees: TREES, field: [110, 244, 130, 5] });
-        return { update(t) { const speed = SP.lerp(0.25, 2.2, SP.ph(t, 0, 7)) * (1 - 0.8 * SP.ph(t, 11, 14)); const c = ((t * speed) % 1 + 1) % 1; const night = SP.cl(Math.sin(c * Math.PI * 2 - 1.2) * 1.4); L.update(t * (1 + speed), { sky: [["clear", 1 - night], ["night", night]], night, wind: 0.2, sunO: 1 - night, moonO: night, dry: 0.5 + 0.5 * Math.sin(t * speed * 0.3) }); L.sun.move(SP.lerp(20, 360, c), 80 + Math.abs(c - 0.5) * 60); },
-          camera(t) { return [190, 160, SP.lerp(330, 380, SP.ph(t, 0, 14))]; } }; } },
-    /* 22 O Allah, do not leave even one of the unbelievers: a still, starry night */
-    { kind: "loop", cap: "Book page 18.", alt: "A still night with many stars over the quiet land",
-      build(svg, d, SP) { const L = land(svg, SP, { stars: true, moon: [90, 50, 12], houses: VILLAGE, trees: TREES, seed: 12 }); const rays = SP.lightRays(L.extraBack, 190, -60);
-        return { update(t) { L.update(t, { sky: [["night", 1]], night: 1, wind: 0.02, cloudO: 0.2, lamps: 0.15 }); rays.update(t, 0.18); } }; } },
-    /* 23 The ark (full): the Ark is built; the tools move by themselves; mockers point */
-    { kind: "full", dur: 16, cap: "Quran 11:38. Picture is illustrative.", alt: "The Ark is built plank by plank while people point and mock",
-      build(svg, d, SP) { const L = land(svg, SP, { sun: [330, 64], trees: [[30, 236, 0.9], [360, 240, 0.85, true]], hills: true });
-        const a = SP.ark(L.content); a.set(0); a.ramp.setAttribute("opacity", 0);
-        SP.planks(L.content, 100, 240, 6);
-        const ham = SP.hammer(L.content, 214, 186), sw = SP.saw(L.content, 268, 222), ch = SP.chips(L.content, 250, 222, 20, 4);
-        const mock = SP.crowd(L.content, [[40, 262, 1], [62, 266, 1.05], [84, 262, 0.95]], { color: "#5C4A7A", headcloth: "#E8DCC0" });
-        return { update(t) { L.update(t, { sky: [["day", 1]], wind: 0.12 }); const p = SP.cl((t - 0.5) / 13); a.set(p); const on = t < 14; ham.update(t, on); sw.update(t, on); ch.update(t, on);
-            mock.forEach((m, i) => { m.st.dir = 1; m.draw(t, false, 0.45 + 0.1 * Math.sin(t * 3 + i), Math.sin(t * 6 + i) * (t > 5 ? 5 : 0)); }); },
-          camera(t) { const z = SP.ph(t, 0, 6); return [SP.lerp(190, 205, z), SP.lerp(150, 195, z), SP.lerp(380, 300, z)]; } }; } },
-    /* 24 The flood (full): pairs of every kind board, the rain falls, water gushes up and rises, the Ark rides waves like mountains */
-    { kind: "full", dur: 27, cap: "Quran 11:40 and 11:42. Picture is illustrative.", alt: "Animals board the Ark in pairs, the rain pours and the water rises, and the Ark sails on huge waves",
-      build(svg, d, SP) { return flood(svg, SP); } },
-    /* 25 there is no refuge from Allah except in Him: the Ark on huge waves in the storm */
-    { kind: "loop", cap: "Quran 11:43. Picture is illustrative.", alt: "The Ark rides huge dark waves under lightning",
-      build(svg, d, SP) { const { el } = SP; const L = land(svg, SP, { hills: false, groundColor: "#1F4E73" }); L.ground.setAttribute("opacity", 0); L.groundG.setAttribute("opacity", 0);
-        const a = SP.ark(L.content); a.ramp.setAttribute("opacity", 0); const w = SP.water(L.front), rn = SP.rain(L.front, 70, 5), fl = SP.flash(svg);
-        return { update(t) { L.update(t, { sky: [["storm", 1]], storm: 1, pan: (t * 9) % 120 }); const top = 205 + Math.sin(t * 0.7) * 6; w.update(top, 9, t); a.place(Math.sin(t * 0.5) * 6, top - 224 + Math.sin(t * 2.1) * 3, Math.sin(t * 1.6) * 5); rn.update(t, 0.9); fl.update(t, [[((t / 6) | 0) * 6 + 2.2, 0.6]]); } }; } },
-    /* 26 Nuh's son (full): a faceless figure on a mountain top; a wave comes between; the figure is gone */
-    { kind: "full", dur: 14, cap: "Quran 11:42 to 43. Picture is illustrative.", alt: "The Ark on the water, a lone figure on a mountain top, and a great wave rising between them",
-      build(svg, d, SP) { const { el } = SP; const L = land(svg, SP, { hills: false, farPeaks: [[330, 120, 70]], nearPeaks: [[330, 70, 60]], farColor: "#7D7266", nearColor: "#665B50" });
-        L.ground.setAttribute("opacity", 0); L.groundG.setAttribute("opacity", 0);
-        const a = SP.ark(L.content); a.ramp.setAttribute("opacity", 0);
-        const son = SP.person(L.content, 330, 116, { s: 0.9, color: "#6F5A4A" });
-        const w = SP.water(L.front), rn = SP.rain(L.front, 60, 7), fl = SP.flash(svg);
-        const big = el("path", { fill: "#2A6A9A" }, L.front), crest = el("path", { fill: "none", stroke: "#E4F0F8", "stroke-width": 3.2, "stroke-linecap": "round" }, L.front);
-        return { update(t) { L.update(t, { sky: [["storm", 1]], storm: 1 }); const top = SP.lerp(214, 196, SP.ph(t, 0, 12)); w.update(top, 8, t); a.place(-70 + Math.sin(t * 0.5) * 4, top - 224 + Math.sin(t * 2) * 3, Math.sin(t * 1.5) * 4);
-            son.draw(t, false, 0, 0); son.g.setAttribute("opacity", SP.f1(1 - SP.ph(t, 9.5, 10.5)));
-            const k = SP.ph(t, 5, 9) * (1 - SP.ph(t, 11, 13.5)); const x = SP.lerp(420, 260, SP.ph(t, 5, 10)), h = 110 * k;
-            big.setAttribute("d", "M" + SP.f1(x - 90) + " 320 Q" + SP.f1(x - 40) + " " + SP.f1(220 - h * 0.6) + " " + SP.f1(x) + " " + SP.f1(220 - h) + " Q" + SP.f1(x + 30) + " " + SP.f1(220 - h * 0.7) + " " + SP.f1(x + 90) + " 320 Z"); crest.setAttribute("d", "M" + SP.f1(x - 20) + " " + SP.f1(222 - h * 0.92) + " Q" + SP.f1(x) + " " + SP.f1(218 - h) + " " + SP.f1(x + 18) + " " + SP.f1(222 - h * 0.85)); crest.setAttribute("opacity", SP.f1(k));
-            rn.update(t, 0.85); fl.update(t, [[2.4, 0.6], [7.8, 0.7]]); },
-          camera(t) { const z = SP.ph(t, 0, 5) * (1 - SP.ph(t, 9, 13)); return [SP.lerp(190, 290, z), SP.lerp(150, 140, z), SP.lerp(380, 260, z)]; } }; } },
-    /* 27 He is not one of your family: the Ark at night, rain easing, a few stars */
-    { kind: "loop", cap: "Quran 11:45 to 47. Picture is illustrative.", alt: "The Ark on a calmer sea at night with the rain easing",
-      build(svg, d, SP) { const L = land(svg, SP, { hills: false, stars: true, seed: 21 }); L.ground.setAttribute("opacity", 0); L.groundG.setAttribute("opacity", 0); L.mFar.setAttribute("opacity", 0); L.mNear.setAttribute("opacity", 0);
-        const a = SP.ark(L.content); a.ramp.setAttribute("opacity", 0); const w = SP.water(L.front, ["#2A5578", "#22496A", "#1A3A56"]), rn = SP.rain(L.front, 25, 9);
-        return { update(t) { L.update(t, { sky: [["night", 0.8], ["storm", 0.2]], night: 0.8, storm: 0.3, cloudO: 0.6 }); L.mFar.setAttribute("opacity", 0); L.mNear.setAttribute("opacity", 0); const top = 206; w.update(top, 3, t, 0.4); a.place(0, top - 224 + Math.sin(t * 1.2) * 2, Math.sin(t) * 1.5); rn.update(t, 0.35, 30); } }; } },
-    /* 28 After the flood (full): the rain stops, the water goes down, the Ark comes to rest on Mount Judi, peace */
-    { kind: "full", dur: 16, cap: "Quran 11:44, 11:48 and 37:79. Picture is illustrative.", alt: "The rain stops, the water goes down and the Ark rests on Mount Judi in the sunshine; animals walk out",
-      build(svg, d, SP) { const { el } = SP; const L = land(svg, SP, { hills: false, sun: [300, 70] });
-        const judi = el("path", { d: "M120 320 L200 240 L212 236 L238 236 L250 240 L330 320 Z", fill: "#6F8066" }, L.extraBack);
-        L.ground.setAttribute("opacity", 0);
-        const a = SP.ark(L.content); a.rampOpen(0);
-        const an = [["elephant", 0], ["giraffe", 1], ["camel", 2], ["sheep", 3], ["lion", 4], ["horse", 5]].map(([k, i]) => ({ o: SP.animal(k, L.content), i }));
-        const bs = [0, 1, 2].map(() => SP.bird(L.front)); const w = SP.water(L.front), rn = SP.rain(L.front, 50, 2), rays = SP.lightRays(L.extraBack, 300, 70);
-        return { update(t) { const dry = SP.ph(t, 2, 10); L.update(t, { sky: [["storm", 1 - dry], ["clear", dry]], storm: 1 - dry, sunO: SP.ph(t, 4, 8), cloudO: 1 - dry * 0.6 });
-            const top = SP.lerp(196, 290, SP.ph(t, 1.5, 11)); w.update(top, SP.lerp(7, 1.5, dry), t, 0.85 * (1 - dry * 0.5)); rn.update(t, 0.9 * (1 - SP.ph(t, 0.5, 3)));
-            const rest = SP.ph(t, 1, 9); a.place(0, Math.min(top - 224, SP.lerp(-28, 10, rest)) + Math.sin(t * 2) * 3 * (1 - rest), Math.sin(t * 1.4) * 3 * (1 - rest));
-            a.rampOpen(SP.ph(t, 10, 11.5)); rays.update(t, 0.4 * SP.ph(t, 5, 9));
-            an.forEach(({ o, i }) => { const s = SP.cl((t - 11.5 - i * 0.7) / 4); o.draw(SP.lerp(194, 194 - 120 - i * 10, s), SP.lerp(209, 246, Math.min(1, s * 1.5)), 0.42, t, s > 0 && s < 1, i, -1); o.g.setAttribute("opacity", s > 0 ? 1 : 0); });
-            bs.forEach((b, i) => { const f = SP.cl((t - 8 - i) / 6); b.draw(SP.lerp(200, 40 + i * 60, f), SP.lerp(170, 60 + i * 12, f) + Math.sin(t * 3 + i) * 3, 0.8, t, i); b.g.setAttribute("opacity", f > 0 && f < 1 ? 1 : 0); }); },
-          camera(t) { const z = SP.ph(t, 6, 12); return [SP.lerp(190, 215, z), SP.lerp(150, 195, z), SP.lerp(380, 300, z)]; } }; } }
-  ];
+  /* 0 After Adam: villages founded, houses built, land ploughed, crops grown */
+  S.push({ kind: "full", dur: 14, still: 14, cap: "Book page 9.", alt: "The sun rises over a green valley as houses are built, wheat grows and families work and play", build(K) {
+    const H = [[52, 196, 24, 18, 1.2, 0], [84, 193, 20, 15, 2.4, 1], [286, 190, 24, 18, 3.4, 1], [318, 194, 22, 17, 4.4, 0], [252, 196, 20, 15, 5.2, 0], [20, 214, 38, 28, 0.2, 0], [328, 220, 44, 32, 2.0, 1], [268, 214, 34, 25, 6.2, 0], [66, 217, 32, 24, 7.2, 1]];
+    return { near: 270, cam: t => { const z = ph(t, 0, 12); return [lerp(150, 190, z), lerp(188, 150, z), lerp(262, 380, z)]; }, draw(t) {
+      const d = ph(t, 0, 8); K.light("dawn", "day", d); K.sky("dawn", "day", d, 185); K.sun(250, lerp(178, 66, ph(t, 0, 11)), 13, "#FFE3A0");
+      K.clouds([[40, 58, 0.62, 1, 3], [250, 34, 0.8, 2, 2.4], [470, 74, 0.6, 3, 3.4]], d < 0.5 ? WARMC : null, 0.95);
+      K.peaks("a", 178, [[40, 72, 80, 80], [330, 82, 90, 90], [178, 98, 100, 110]], "#7C8FB4", 0.45, 0.28, 4);
+      K.hill("a", { y: 186, b: [[60, 20, 70], [310, 26, 80]] }, "#9CC06E", 0.32, 3); K.hill("b", { y: 200, b: [[30, 10, 60], [350, 12, 70]] }, "#8CBB5E", 0.12, 1); river(K, 200, 420, 176, 34, ["#A9D8EC", "#3F8FB8"], 0.4);
+      K.tree(118, 203, 0.36, 1, 0, 0); K.tree(226, 201, 0.32, 2, 0, 0); K.cypress(138, 204, 0.36, 0); K.palm(208, 210, 0.44, 0, 1);
+      H.forEach(([x, y, w, h, a, dm], i) => { const k = pop(lin(t, a, a + 1)); grow(K, x, y, k, () => K.house(0, 0, w, h, { seed: i + 1, dome: dm, col: i % 3 ? "#DDB98C" : "#E9D2AC", flip: i % 4 === 2, dep: i < 5 ? 0.1 : 0 })); K.dust(x + w * 0.6, y, w / 46, lin(t, a, a + 1.5), "#F2E2BC", 0.7); });
+      smoke(K, 40, 184, 0.55, 0.5 * ph(t, 3, 5)); smoke(K, 352, 186, 0.6, 0.5 * ph(t, 5, 7));
+      K.wheat("w", 26, 142, 240, 5, 44, 16, ph(t, 1.5, 10), 0.45 * ph(t, 7, 13), 0.1);
+      const ox = 236 + ((t * 7) % 120); K.beast("cow", ox + 20, 252, 0.44, { walk: t * 7 / 0.44, male: 1 }); K.line(new Path2D("M" + (ox + 8) + " 238 L" + (ox - 14) + " 243 L" + (ox - 18) + " 251"), K.c("#6B4A2C"), 1.4); K.man(ox - 21, 253, 0.58, folk(3, { walk: t * 7 / 0.58, arm1: [62, 14], arm2: [56, 16], short: 1, lean: 8 }));
+      [0, 1, 2].forEach(i => { const k = (t * 24 + 60 - i * 17 + 220) % 220, x = 34 + (k < 110 ? k : 220 - k); K.man(x, 283 + i * 6, 0.56, folk(i * 2, { child: 1, dir: k < 110 ? 1 : -1, head: i === 1 ? "scarf" : "hair", walk: k / 0.56, arm1: [70 + 24 * Math.sin(t * 5 + i), 30], robe: ["#C8643E", "#D9A13E", "#4E8A7E"][i] })); });
+      K.tree(6, 300, 1.05, 3, 0, 0); K.tree(382, 296, 0.95, 5, 0, 0, "fruit"); K.flowers("f", -20, 400, 296, 330, 34, 1.7, ph(t, 5, 11)); K.blades("g", -130, 510, (x, r) => 312 + r * 90, 240, 15, ["#5E9440", "#7FB450", "#A3CC66"], 0.05);
+      for (let i = 0; i < 5; i++) K.bird(((t * 22 + i * 17) % 470) - 40, 84 + (i % 2) * 9 + i * 4 + Math.sin(t + i) * 4, 0.8, i, "#5A6070"); } }; } });
 
-  /* Screen 24: the sequence from the quality reference, rebuilt from the parts library. */
-  function flood(svg, SP) {
-    const { el } = SP;
-    const L = land(svg, SP, { sun: [300, 70], trees: [[30, 228, 1], [78, 228, 0.8], [118, 229, 0.65]], hills: false, horizon: 232 });
-    const judi = el("path", { d: "M140 300 L208 238 L216 234 L234 234 L242 238 L310 300 Z", fill: "#6F8066", opacity: 0 }, L.extraBack);
-    const a = SP.ark(L.content); a.rampOpen(1);
-    const kinds = ["elephant", "elephant", "giraffe", "giraffe", "camel", "camel", "sheep", "sheep", "lion", "lion"];
-    const an = kinds.map((k, i) => ({ o: SP.animal(k, L.content), sx: -40 - i * 36 }));
-    const bs = [0, 1].map(i => ({ b: SP.bird(L.content), i }));
-    const sp = SP.springs(L.content, [40, 100, 330, 360], 232);
-    const w = SP.water(L.front), rn = SP.rain(L.front, 60, 1), fl = SP.flash(svg);
-    return {
-      update(t) {
-        const storm = SP.ph(t, 6.8, 9) * (1 - SP.ph(t, 19, 21.5)), calm = SP.ph(t, 20, 23.5);
-        const sail = Math.max(0, t - 11.5), pan = Math.min(sail, 8.5) * 18;
-        L.update(t, { sky: [["day", (1 - storm) * (1 - calm)], ["storm", storm], ["clear", calm]], storm, wind: storm, pan, sunO: SP.ph(t, 21.5, 24) });
-        const speed = 75, rampLen = 61;
-        an.forEach(({ o, sx }, k) => { const L1 = 140 - sx, s = speed * t; let x, y, sc = 0.6, vis = 1;
-          if (s < L1) { x = sx + s; y = 228; } else if (s < L1 + rampLen) { const f = (s - L1) / rampLen; x = 140 + 54 * f; y = 228 - 29 * f; sc = SP.lerp(0.6, 0.4, f); } else { vis = 0; x = 194; y = 199; }
-          o.draw(x, y, sc, t, vis && t < 8, k); o.g.setAttribute("opacity", vis); });
-        bs.forEach(({ b, i }) => { const f = SP.cl((t - 2 - i * 0.6) / 3.4); b.draw(SP.lerp(10 + i * 26, 194, f), SP.lerp(50 + i * 14, 186, f) + Math.sin(t * 3 + i) * 4, SP.lerp(1, 0.6, f), t, i); b.g.setAttribute("opacity", f >= 1 ? 0 : 1); });
-        a.rampOpen(1 - SP.ph(t, 7.6, 8.4));
-        sp.update(t, SP.ph(t, 8.5, 9.5) * (1 - SP.ph(t, 11, 12)));
-        rn.update(t, storm * 0.9);
-        fl.update(t, [[9.2, 0.75], [9.6, 0.45], [14, 0.75], [16.8, 0.6]]);
-        const rise = SP.ph(t, 8.2, 11.8), fall = SP.ph(t, 20, 25);
-        const top = t < 20 ? SP.lerp(312, 205, rise) : SP.lerp(205, 264, fall);
-        w.update(top, 1.5 + 7 * storm * rise + 1.5 * rise * (1 - fall), t, 0.85 * SP.cl(rise * 1.2));
-        L.ground.setAttribute("opacity", SP.f1(1 - SP.ph(t, 11.3, 12))); L.groundG.setAttribute("opacity", SP.f1(1 - SP.ph(t, 11.3, 12)));
-        judi.setAttribute("opacity", SP.f1(SP.ph(t, 21, 23)));
-        let arkY = t < 15 ? Math.min(0, top - 224) : Math.min(top - 224, 5);
-        const fl2 = SP.cl((t - 10.5) / 1.5) * (1 - SP.ph(t, 23, 25.5));
-        arkY += Math.sin(t * 2.1) * 3 * fl2;
-        a.place(Math.sin(sail * 0.5) * 6 * fl2, arkY, Math.sin(t * 1.6) * 4 * fl2 * (0.4 + 0.8 * storm));
-      },
-      camera(t) {
-        const z = SP.ph(t, 3, 6.2) * (1 - SP.ph(t, 6.6, 8.4)), f3 = SP.ph(t, 21, 25);
-        if (t < 20) return [SP.lerp(190, 205, z), SP.lerp(150, 200, z), SP.lerp(380, 260, z)];
-        return [SP.lerp(190, 225, f3), SP.lerp(150, 190, f3), SP.lerp(380, 300, f3)];
-      }
-    };
-  }
+  /* 1 Satan's envy: people live as one community in warm light; a cold shadow comes over the land */
+  S.push({ kind: "full", dur: 12, still: 8.2, cap: "Book page 9.", alt: "Families sit together in the evening sun while a dark cloud and its shadow move over the village", build(K) {
+    return { near: 330, cam: t => [190 + ph(t, 1, 10) * 10, 160, lerp(340, 380, ph(t, 0, 9))], draw(t) {
+      const f = ph(t, 3, 11), sx = lerp(520, 20, ph(t, 1.5, 11)), w = 0.1 + 0.8 * f; K.light("gold", "eve", f * 0.8); K.sky("gold", "eve", f * 0.75, 190); K.sun(66, 128, 15, "#FFD98A", 1 - f * 0.55);
+      K.peaks("a", 184, [[300, 96, 100, 90], [110, 70, 90, 90], [420, 80, 80, 80]], "#8C7FA6", 0.42, 0.2, 8);
+      for (let i = 0; i < 6; i++) K.cloud(sx + i * 74, 36 + (i % 3) * 22 + Math.sin(t * 0.3 + i) * 3, 1.25 + (i % 2) * 0.4, 20 + i, ["#A79CB4", "#6C6686", "#38385A"], 0.97);
+      K.hill("a", { y: 192, b: [[80, 18, 80], [330, 24, 80]] }, "#B4BE68", 0.28, 1); K.house(262, 206, 38, 28, { seed: 2, lamp: f }); K.house(316, 210, 34, 26, { seed: 3, dome: 1, lamp: f }); K.house(20, 206, 36, 27, { seed: 4, lamp: f, dome: 1 }); K.cypress(246, 208, 0.5, w * 0.6); K.palm(98, 210, 0.6, w * 0.7, 2);
+      K.hill("b", { y: 216, b: [[190, 8, 130]] }, "#A9B455", 0.02, 1); K.tree(212, 226, 0.8, 1, w, 0); mat(K, 150, 262, 92, "#9A3E34", "#D9A860");
+      [[112, 252, 1, 0], [134, 243, 1, 2], [166, 243, -1, 4], [190, 252, -1, 1]].forEach(([x, y, d, i]) => K.man(x, y, 0.86, folk(i, { sit: 1, dir: d, head: i === 2 ? "scarf" : undefined || folk(i).head, nod: 4 * Math.sin(t * 1.4 + i) - f * 6, arm1: [40 + 20 * Math.sin(t * 1.1 + i) * (1 - f), 40] }))); K.basket(150, 256, 0.7, "#E0A33A", 2);
+      go(K, folk(5, { child: 1, head: "hair", robe: "#C8643E" }), 268, 208, 2.5, 6, 268, 0.72, -1); go(K, folk(2, { child: 1, head: "scarf", robe: "#D9A13E", cloth: "#E8C78A" }), 296, 226, 3.2, 7.4, 274, 0.68, -1);
+      /* the shadow on the land */
+      const g = K.g; K.blend("multiply", () => { g.fillStyle = K.lg(sx - 110, 0, sx + 90, 0, [[0, "rgba(58,60,110,0)"], [1, "rgba(58,60,110,0.58)"]]); g.fillRect(sx - 120, -260, 900, 760); });
+      K.drift(26, 5, [-60, 130, 520, 190], -34 * w - 4, 7, 1.7, "#C8A24A", 0.75 * f, 1); K.blades("g", -130, 510, (x, r) => 296 + r * 90, 260, 17, ["#6E7E34", "#93994A", "#B9B45E"], w * 0.7); K.tree(388, 306, 1.15, 5, w, 0.15); } }; } });
+
+  /* 2 Satan's idea: if he had come openly they would have chased him off. The dark mist cannot come near the lamps. */
+  S.push({ kind: "full", dur: 12, still: 7.2, cap: "Book page 10.", alt: "People pray in the lamplight at night while a dark mist comes near and is held back by the light", build(K) {
+    return { near: 340, cam: t => [190, 164, lerp(380, 345, ph(t, 0, 9))], draw(t) {
+      const c = t < 12 ? ph(t, 1, 5) * (1 - ph(t, 5.6, 8)) : 0.5 + 0.5 * Math.sin((t - 12) * 0.5 - 1.57), fl = ph(t, 4.6, 6) * (1 - 0.35 * ph(t, 9, 12)), L = 0.7 + 0.3 * fl; K.light("night"); K.sky("night", null, 0, 200); K.stars(170, 4, 0.95, 170); K.moon(326, 48, 10);
+      K.peaks("a", 188, [[80, 80, 90, 80], [250, 92, 90, 100], [380, 70, 70, 70]], "#7488B4", 0.35, 0.3, 11); K.hill("a", { y: 196, b: [[60, 14, 80], [320, 18, 80]] }, "#8FB068", 0.2, 1);
+      K.cypress(36, 222, 0.7, 0.1); K.house(48, 218, 52, 38, { seed: 1, lamp: L, door: 1 }); K.house(278, 218, 54, 40, { seed: 5, lamp: L, door: 1, flip: 0 }); K.house(166, 208, 44, 33, { seed: 3, dome: 1, lamp: L, door: 1 }); K.palm(142, 214, 0.72, 0.1, 3); K.palm(258, 220, 0.8, 0.15, 2); K.hill("b", { y: 226, b: [] }, "#A9A070", 0, 2);
+      lamplit(K, 190, 246, 150 + 40 * fl, 0.5 * L); [[126, 260], [172, 268], [218, 268], [264, 260]].forEach(([x, y], i) => mat(K, x + 5, y + 2, 44, ["#7E3038", "#2F5E62", "#7A5A2A", "#4E3E6E"][i], "#C9A868"));
+      [[126, 256], [172, 264], [218, 264], [264, 256]].forEach(([x, y], i) => { const b = ph((t + i * 0.12) % 9, 1.5, 3) * (1 - ph((t + i * 0.12) % 9, 5, 6.4)); K.man(x, y, 1.12, folk(i, { kneel: 1, bend: 84 * b, arm1: [lerp(14, 134, b), 12], arm2: [lerp(20, 140, b), 10] })); });
+      lantern(K, 150, 186, 0.8, L); lantern(K, 252, 188, 0.8, L);
+      for (let i = 0; i < 18; i++) { const sd = i % 2 ? 1 : -1, r = lerp(270, 118, c) + (i % 5) * 20, a = (i / 16 - 0.5) * 1.3, x = 190 + sd * r * Math.cos(a) + Math.sin(t * 0.6 + i) * 8, y = 256 + ((i * 37) % 71) + Math.sin(t * 0.5 + i * 1.3) * 5; K.mist(x, y, 78, 38, "#1B1433", 0.62); K.mist(x + Math.sin(t * 0.8 + i * 2) * 14, y - 14, 50 + (i % 4) * 9, 19 + (i % 3) * 5, "#9484D0", 0.17); }
+      K.blades("g", -130, 510, (x, r) => 306 + r * 80, 160, 14, ["#5E8050", "#7F9C60"], 0.12); } }; }, });
+
+  /* 3 A cleverer way: the mist finds a quiet, winding lane behind the houses, and one lamp goes out */
+  S.push({ kind: "full", dur: 11, still: 6, cap: "Book page 10.", alt: "A thin mist creeps along a narrow moonlit lane between the houses and a lantern goes out", build(K) {
+    const wall = (K, pts, c, lum) => { K.fill(new Path2D("M" + pts.map(p => p.join(" ")).join(" L") + " Z"), K.lg(pts[0][0], 0, pts[1][0], 0, [[0, K.c(c, 0, 1, lum)], [1, K.c(c, 0.18, 1, lum * 0.9)]])); };
+    return { near: 330, edge: 0.5, cam: t => [190, lerp(158, 172, ph(t, 0, 9)), lerp(380, 335, ph(t, 0, 10))], draw(t) {
+      K.light("moon"); K.sky("night", null, 0, 200); K.stars(150, 9, 0.9, 150); K.moon(204, 58, 14); K.clouds([[60, 60, 0.7, 5, 5], [300, 78, 0.8, 7, 4], [520, 40, 0.7, 6, 5]], NIGHTC, 0.55);
+      K.peaks("a", 196, [[190, 74, 90, 90], [90, 60, 70, 70], [300, 66, 70, 70]], "#7488B4", 0.4, 0.3, 14); K.house(158, 204, 32, 24, { seed: 3, dome: 1, dep: 0.15, lamp: 0.75 }); K.house(204, 206, 30, 24, { seed: 6, dep: 0.15, lamp: 0.6 }); K.hill("g", { y: 204, b: [] }, "#A79A80", 0, 2);
+      /* the lane */
+      K.fill("M176 206 C196 222 150 238 120 268 C96 296 70 360 40 480 L330 480 C322 380 300 300 262 266 C232 240 226 222 204 206 Z", K.lg(0, 206, 0, 400, [[0, K.c("#CBB994", 0.1)], [1, K.c("#8E7E62")]]));
+      wall(K, [[-140, 60], [150, 168], [150, 212], [-140, 480]], "#B89A78", 0.86); wall(K, [[520, 40], [232, 166], [232, 214], [520, 480]], "#C3A582", 1.12);
+      K.spr("lane", -140, 30, 660, 450, g => { const r = rng(4); for (let i = 0; i < 90; i++) { const lf = r() > 0.5, f = r(), x = lf ? lerp(-140, 150, f) : lerp(520, 232, f), y0 = lf ? lerp(60, 168, f) : lerp(40, 166, f), y1 = lf ? lerp(480, 212, f) : lerp(480, 214, f), y = lerp(y0 + 8, y1 - 4, r()), k = 1.6 - f * 1.2; K.rect(x, y, 13 * k, 5 * k, K.c("#A8825E", 0, 0.42, r() + 0.5)); } [[-60, 0.34], [70, 0.5]].forEach(([x]) => { const f = (x + 140) / 290, yb = lerp(480, 212, f), h = lerp(200, 30, f), w = lerp(80, 14, f); K.fill(new Path2D("M" + x + " " + yb + " L" + x + " " + (yb - h * 0.8) + " Q" + (x + w / 2) + " " + (yb - h * 1.16) + " " + (x + w) + " " + (yb - h * 0.72 - w * 0.3) + " L" + (x + w) + " " + (yb - w * 0.85) + " Z"), K.c("#33261E")); }); { const x = 342, f = (520 - x) / 288, yb = lerp(480, 214, f), h = lerp(200, 30, f), w = 46; K.fill(new Path2D("M" + x + " " + yb + " L" + x + " " + (yb - h * 0.8) + " Q" + (x + w / 2) + " " + (yb - h * 1.2) + " " + (x + w) + " " + (yb - h * 0.92) + " L" + (x + w) + " " + (yb + w * 0.9) + " Z"), K.c("#33261E")); } void g; });
+      const on = 1 - ph(t, 6.6, 7.3), fk = t > 5 && on > 0 ? 0.55 + 0.45 * Math.sin(t * 17) : 1; lantern(K, 284, 152, 1.9, 0.95 * on * fk); lantern(K, 146, 176, 0.8, 0.9);
+      K.pot(100, 262, 1.4); K.pot(84, 272, 1.7, "#9A5636");
+      const q = f => { const u = 1 - f; return [u * u * u * 190 + 3 * u * u * f * 214 + 3 * u * f * f * 90 + f * f * f * 226, u * u * u * 208 + 3 * u * u * f * 226 + 3 * u * f * f * 262 + f * f * f * 330]; }, head = ph(t, 0.6, 9);
+      for (let i = 0; i < 64; i++) { const f = i / 64; if (f > head) break; const [x, y] = q(f), k = 0.35 + f * 1.5, n = Math.sin(t * 0.9 + i * 0.7); K.mist(x + n * 5 * k, y - 3 * k, 28 * k, 9 * k, "#150F2C", 0.42); K.mist(x + n * 10 * k, y - 8 * k, 20 * k, 5.4 * k, "#A294DC", 0.17); }
+      } }; } });
+
+  /* 4 Satan's trick: righteous men who worshipped night and day, loved long after they died. Only their empty prayer place is shown. */
+  S.push({ kind: "full", dur: 13, still: 11, cap: "Book page 10.", alt: "Day turns to night over an empty prayer place with five mats and a lamp, while people stand and remember", build(K) {
+    return { near: 330, cam: t => [190, lerp(150, 168, ph(t, 5, 12)), lerp(380, 335, ph(t, 5, 12.5))], draw(t) {
+      const a = ph(t, 1, 4.2), n = ph(t, 4.2, 8), L = ph(t, 5, 7); if (n <= 0) { K.light("gold", "dusk", a); K.sky("gold", "dusk", a, 200); } else { K.light("dusk", "night", n); K.sky("dusk", "night", n, 200); }
+      K.sun(lerp(96, 66, ph(t, 0, 6)), lerp(96, 210, ph(t, 0, 6)), 14, "#FFC878", 1 - n); K.g.save(); K.g.translate(190, 420); K.g.rotate(-t * 0.006); K.g.translate(-190, -420); K.milky(n * 0.9); K.stars(210, 14, n, 190); K.g.restore();
+      K.peaks("a", 190, [[60, 60, 80, 80], [320, 76, 90, 80], [200, 52, 90, 90]], "#8A84AA", 0.42, 0.2, 21); K.hill("a", { y: 200, b: [[320, 12, 90]] }, "#A9B06A", 0.15, 1); K.palm(44, 232, 1.05, 0.05, 5); K.cypress(338, 230, 1, 0); K.cypress(360, 236, 1.15, 0);
+      K.hill("b", { y: 222, b: [] }, "#CDB48A", 0, 2);
+      K.spr("place", 80, 128, 230, 150, () => { const c = "#E6D3B0"; K.fill("M96 226 L96 172 L284 172 L284 226 Z", K.lg(96, 0, 284, 0, [[0, K.c(c, 0, 1, 1.08)], [1, K.c(c, 0, 1, 0.82)]])); K.rect(92, 167, 196, 7, K.c("#C9AE84", 0, 1, 1.1)); K.fill("M160 226 L160 152 Q190 124 220 152 L220 226 Z", K.lg(160, 0, 220, 0, [[0, K.c(c, 0, 1, 1.16)], [1, K.c(c, 0, 1, 0.9)]])); K.fill("M168 226 L168 162 Q190 136 212 162 L212 226 Z", K.c("#8A6A4C")); K.fill("M174 226 L174 166 Q190 146 206 166 L206 226 Z", K.c("#5E4636")); K.speck(98, 176, 280, 224, 70, 4, K.c("#B4976C", 0, 0.5), 6, 0.7); for (let i = 0; i < 4; i++) { const x = [108, 132, 232, 256][i]; K.fill(new Path2D("M" + x + " 206 L" + x + " 192 Q" + (x + 8) + " 182 " + (x + 16) + " 192 L" + (x + 16) + " 206 Z"), K.c("#A98C64")); } K.fill("M86 232 L294 232 L316 278 L64 278 Z", K.lg(0, 232, 0, 278, [[0, K.c("#D9C39A")], [1, K.c("#B89C70")]])); });
+      K.line("M190 146 L190 170", K.c("#4A3828"), 0.8); lantern(K, 190, 168, 1.35, L);
+      [[112, 0], [151, 1], [190, 2], [229, 3], [268, 4]].forEach(([x, i]) => mat(K, x, 262, 34, ["#8E3440", "#2F6A6E", "#8A6428", "#5A4680", "#3E6E48"][i], "#D9BC80")); K.pot(76, 246, 1); K.basket(306, 248, 0.6, "#8A5A34", 4);
+      if (L > 0) { K.glow(190, 240, 170, "#FFB04A", 0.42 * L); K.glow(190, 190, 90, "#FFC060", 0.4 * L); }
+      const s = 1.12; go(K, folk(0, { nod: 14 }), -30, 78, 3.6, 8.6, 284, s, 1); go(K, folk(4, { nod: 12, arm1: t > 9.6 ? [70, 88] : undefined, arm2: t > 9.6 ? [76, 84] : undefined }), -62, 50, 4, 9.2, 292, s * 1.06, 1); go(K, folk(2, { nod: 14 }), 414, 304, 3.8, 8.8, 284, s, -1); go(K, folk(5, { nod: 10 }), 448, 334, 4.2, 9.4, 292, s * 1.06, -1); go(K, folk(3, { child: 1, head: "hair", nod: 12, robe: "#A8643E" }), 432, 286, 4.2, 9.8, 291, 0.7, -1); } }; } });
+
+  /* 5 Pictures of the righteous men: panels are painted on a wall. No person is shown in them, only a place of prayer. */
+  S.push({ kind: "full", dur: 13, still: 13, cap: "Book page 11.", alt: "People paint coloured panels on a sunny wall and others come in the morning to look at them", build(K) {
+    const PX = [74, 156, 238], art = (K, i, f) => { const g = K.g; g.save(); g.beginPath(); g.rect(0, 74 * (1 - f), 64, 74 * f); g.clip(); const sk = ["#F2B45A", "#2F4E86", "#E88A6A"][i], ld = ["#8A9A4A", "#3E6A5A", "#A8644A"][i]; K.rect(0, 0, 64, 74, K.lg(0, 0, 0, 60, [[0, K.c(sk, 0, 1, 0.92)], [1, K.c(sk, 0, 1, 1.3)]])); if (i === 1) for (let k = 0; k < 14; k++) K.disc((k * 23) % 62 + 1, (k * 17) % 34 + 3, 0.9, K.c("#FFF3C4")); else K.disc(i ? 48 : 16, 18, 7, K.c("#FFF0B8")); K.fill("M0 50 Q18 38 34 48 T64 44 L64 74 L0 74 Z", K.c(ld)); K.fill("M20 66 L20 40 Q32 24 44 40 L44 66 Z", K.c("#F6E9CC")); K.fill("M25 66 L25 43 Q32 32 39 43 L39 66 Z", K.c("#6E4A34")); K.disc(32, 45, 3, K.c("#FFD978")); K.fill("M10 74 L18 64 L46 64 L54 74 Z", K.c(["#8E3440", "#C98A3A", "#2F6A6E"][i])); g.restore(); };
+    return { near: 250, cam: t => { const z = ph(t, 7, 11), p = ph(t, 0, 7); return [lerp(lerp(140, 236, p), 190, z), lerp(176, 152, z), lerp(256, 380, z)]; }, draw(t) {
+      K.light("dawn", "day", ph(t, 5, 11)); K.sky("day", "dawn", 0.35 * (1 - ph(t, 6, 11)), 190); K.sun(330, 40, 12); K.clouds([[70, 40, 0.7, 3, 3], [300, 60, 0.6, 4, 3]], null, 0.9); K.tree(26, 210, 0.95, 2, 0, 0); K.palm(356, 214, 1.15, 0.05, 1); K.hill("a", { y: 206, b: [] }, "#D8BD8E", 0, 2);
+      K.spr("wall", 30, 90, 320, 160, () => { const c = "#EBD8B4"; K.rect(44, 104, 292, 126, K.lg(44, 0, 336, 0, [[0, K.c(c, 0, 1, 0.94)], [1, K.c(c, 0, 1, 1.1)]])); K.speck(46, 108, 326, 228, 130, 2, K.c("#C9AC7C", 0, 0.5), 8, 0.8); K.rect(38, 98, 304, 8, K.c("#C79C68")); K.rect(38, 98, 304, 2.2, K.c("#F0D2A0")); for (let i = 0; i < 15; i++) K.disc(52 + i * 20, 111, 1.8, K.c("#7A5636")); K.rect(40, 226, 300, 7, K.c("#B4926A")); });
+      PX.forEach((x, i) => { K.rect(x - 4, 124, 72, 82, K.c("#6E4C30")); K.rect(x - 2, 126, 68, 78, K.c("#A87848")); K.at(x, 128, 1, 1, 0, () => { K.rect(0, 0, 64, 74, K.c("#F8F0DE")); art(K, i, ph(t, 0.4 + i * 1.9, 4.6 + i * 1.9)); }); });
+      const brush = c => g => { K.at(0, 0, 1, 1, -0.3, () => { K.limb(-4, 2, 1.1, 7, -3, 0.9, K.c("#8A5A30")); K.disc(8.4, -3.6, 1.9, K.c(c), 1.2, -0.3); }); void g; };
+      PX.forEach((x, i) => { const a = 0.4 + i * 1.9, w = ph(t, a - 0.1, a + 0.3) * (1 - ph(t, a + 4.1, a + 4.6)), y = lerp(196, 138, ph(t, a, a + 4.2)); K.man(x + 8 + w * (6 + 14 * Math.sin(t * 2.6 + i)), 242, 1.32, poor(i, { short: 0, robe: VR[(i * 2 + 1) % 6], arm1: [lerp(18, lerp(74, 160, (196 - y) / 58), w), lerp(12, 18 + 16 * Math.sin(t * 5.2), w)], hold1: brush(["#F2B45A", "#5E8AC8", "#E88A6A"][i]), dir: 1 })); K.pot(x - 6, 246, 0.72, ["#E0A03A", "#3E6EB0", "#C8543E"][i]); });
+      [[366, 128, 0], [398, 212, 2], [430, 292, 4]].forEach(([a, b, i], k) => go(K, folk(i, { nod: -8 }), a + 30, b, 7.6 + k * 0.4, 7.6 + k * 0.4 + Math.abs(a + 30 - b) / 46, 274 + k * 5, 1.42, k === 0 ? 1 : -1)); go(K, folk(5, { child: 1, head: "hair", robe: "#C8643E", nod: -10 }), 450, 322, 8, 11.6, 288, 0.95, -1);
+      K.drift(22, 6, [40, 80, 300, 150], 3, -3, 0.7, "#FFF6D8", 0.6); K.flowers("f", 0, 380, 300, 330, 14, 2, 1); } }; } });
+
+  /* 6 From pictures to statues: a plain stone is pulled upright beside the others, and their number grows */
+  S.push({ kind: "full", dur: 14, still: 6, cap: "Book page 11.", alt: "Men pull a tall plain stone upright with ropes inside a hall, and more and more stones stand in rows", build(K) {
+    return { near: 300, edge: 0.42, edgeColor: "#1A0C06", cam: t => { const z = ph(t, 7.5, 12), k = t > 6 && t < 6.5 ? Math.sin(t * 60) * 1.6 * (6.5 - t) * 2 : 0; return [lerp(214, 190, z), lerp(176, 150, z) + k, lerp(300, 380, z)]; }, draw(t) {
+      K.light("hall"); const g = K.g;
+      K.spr("hall", -140, -160, 660, 640, () => { K.rect(-140, -160, 660, 380, K.lg(0, -160, 0, 220, [[0, K.c("#7E5E48")], [0.6, K.c("#C39A72")], [1, K.c("#DDB88A")]])); K.speck(-140, -100, 500, 216, 240, 3, K.c("#8E6A4C", 0, 0.45), 14, 1); K.fill("M-140 216 L520 216 L520 480 L-140 480 Z", K.lg(0, 216, 0, 420, [[0, K.c("#C8A27A")], [1, K.c("#6E523E")]])); for (let i = -8; i < 9; i++) K.line(new Path2D("M" + (190 + i * 34) + " 216 L" + (190 + i * 130) + " 480"), K.c("#7A5A42", 0, 0.5), 1); [232, 256, 292, 350, 430].forEach(y => K.line(new Path2D("M-140 " + y + " L520 " + y), K.c("#7A5A42", 0, 0.5), 1)); [[-6, 1], [92, 1], [190, 1], [288, 1], [386, 1]].forEach(([x]) => { K.rect(x - 9, -160, 18, 376, K.lg(x - 9, 0, x + 9, 0, [[0, K.c("#E4C296")], [1, K.c("#8E6A4C")]])); K.rect(x - 14, 206, 28, 12, K.c("#B08A62")); K.rect(x - 13, 40, 26, 8, K.c("#D6B084")); }); [43, 141, 239, 337].forEach(x => { K.fill(new Path2D("M" + (x - 26) + " 110 L" + (x - 26) + " 84 Q" + x + " 46 " + (x + 26) + " 84 L" + (x + 26) + " 110 Z"), K.c("#8E6A4C")); }); });
+      [43, 141, 239, 337].forEach(x => K.fill(new Path2D("M" + (x - 21) + " 108 L" + (x - 21) + " 86 Q" + x + " 54 " + (x + 21) + " 86 L" + (x + 21) + " 108 Z"), K.lg(0, 54, 0, 108, [[0, "#FFF8DC"], [1, "#FFE09A"]])));
+      [43, 141, 239, 337].forEach(x => K.glow(x, 84, 60, "#FFE2A0", 0.4));
+      [[41, 0], [105, 1], [168, 2], [232, 3], [292, 4], [350, 0]].forEach(([x, i], k) => { const a = 8 + k * 0.7, f = pop(lin(t, a, a + 0.8)); if (f > 0) { K.at(x, 234, 1, 1, 0, () => { K.shadow(0, 0, 13, 0.3); K.at(0, (1 - f) * 0, 1, Math.max(0.02, f), 0, () => K.stone(0, 0, 0.84, i)); }); K.dust(x, 236, 0.8, lin(t, a, a + 1.4), "#F0DAB4", 0.6); } });
+      [[70, 262, 1], [122, 262, 3]].forEach(([x, y, i]) => { K.shadow(x, y, 20, 0.32); K.stone(x, y, 1.22, i); });
+      const up = ph(t, 1.2, 6.1), an = lerp(-80, 0, Math.pow(up, 1.25)) * Math.PI / 180, px = 186, py = 264; K.shadow(px + 4, py + 1, lerp(48, 21, up), 0.32);
+      g.save(); g.translate(px - 14, py); g.rotate(an); g.translate(14, 0); K.stone(0, 0, 1.36, 0); g.restore();
+      const tip = [px - 14 + Math.cos(an) * 14 + Math.sin(an) * 84, py + Math.sin(an) * 14 - Math.cos(an) * 84], pull = t < 6.2 ? 1 : 1 - ph(t, 6.2, 7);
+      [[270, 268], [300, 274], [330, 270]].forEach(([x, y], i) => { const bx = x + lerp(0, 18, up) + (pull ? Math.sin(t * 3.4) * 1.4 : 0); if (pull > 0.05) K.line(new Path2D("M" + tip[0] + " " + tip[1] + " Q" + ((tip[0] + bx) / 2) + " " + ((tip[1] + y - 34) / 2 + 9 + i * 2) + " " + (bx - 13) + " " + (y - 33)), K.c("#E6CB96", 0, pull), 1.5); K.man(bx, y, 1.36, poor(i, { dir: -1, lean: pull * (-20 - 4 * Math.sin(t * 3.4)), arm1: [84 * pull + 8, -6], arm2: [78 * pull + 10, -4], walk: pull > 0.5 ? up * 30 + i * 6 : undefined, gait: 0.75 * pull })); });
+      K.dust(px, py + 2, 1.7, lin(t, 6, 8), "#F0DAB4", 0.5);
+      K.shafts(-40, -60, 420, [[-38, 26], [-46, 24], [-30, 30], [-54, 22]], "#FFE2A0", 0.7); K.drift(50, 6, [-20, 40, 420, 230], 2, 3, 0.75, "#FFF0C8", 0.7); } }; } });
+
+  /* 7 From statues to idols: five great stones (71:23), and the people bow to them */
+  S.push({ kind: "loop", dur: 10, still: 2.3, cap: "Quran 71:23. Picture is illustrative.", alt: "Five tall stone idols stand on steps between fires at dusk while rows of people bow down to them", build(K) {
+    return { near: 330, edge: 0.4, cam: t => [190 + Math.sin(t * 0.15) * 8, 158, 380 - 40 * ph(t, 0, 9)], draw(t) {
+      K.light("red"); K.sky("red", null, 0, 206); K.sun(190, 176, 30, "#FF9A4A", 0.85); K.clouds([[20, 40, 1.1, 3, 3], [260, 24, 1.3, 4, 2.4], [430, 70, 0.9, 5, 3]], ["#F09A6A", "#8E4A50", "#3E2638"], 0.85); K.peaks("a", 200, [[60, 80, 90, 80], [330, 88, 90, 90]], "#7A5A72", 0.25, 0, 31); K.hill("a", { y: 204, b: [] }, "#9A7458", 0, 2);
+      K.spr("steps", 20, 178, 340, 62, () => { [[44, 336, 194, 12], [34, 346, 206, 12], [24, 356, 218, 14]].forEach(([a, b, y, h], i) => { K.rect(a, y, b - a, h, K.lg(0, y, 0, y + h, [[0, K.c("#C8A88A", 0, 1, 1.05 - i * 0.08)], [1, K.c("#8A6A58", 0, 1, 0.9)]])); K.rect(a, y, b - a, 1.6, K.c("#FFDCB0")); }); });
+      [[78, 1, 1.32], [134, 3, 1.5], [190, 0, 1.92], [246, 2, 1.55], [302, 4, 1.32]].forEach(([x, i, s]) => { K.stone(x, 197, s, i); K.glow(x, 190, 40, "#FF8A2E", 0.16); });
+      [[46, 226], [334, 226]].forEach(([x, y]) => { K.fill(new Path2D("M" + (x - 12) + " " + (y - 26) + " Q" + x + " " + (y - 12) + " " + (x + 12) + " " + (y - 26) + " Z M" + (x - 2.5) + " " + (y - 20) + " L" + (x + 2.5) + " " + (y - 20) + " L" + (x + 7) + " " + y + " L" + (x - 7) + " " + y + " Z"), K.c("#5A3A30")); K.fire(x, y - 25, 1.35); K.embers(x, y - 34, 26, 90, 14, x); smoke(K, x, y - 56, 1.3, 0.24, "#3A2A34"); });
+      const row = (y, s, n, off, dl) => { for (let i = 0; i < n; i++) { const x = 190 + (i - (n - 1) / 2) * 41 * s + off, c = ((t + 8 - dl - Math.abs(i - n / 2) * 0.10) % 6.4), b = ph(c, 0.9, 2.3) * (1 - ph(c, 4, 5.4)); K.behind(x, y + (i % 2) * 3, s, { bow: b, robe: VR[(i * 3 + n) % 6], cloth: VC[(i + n) % 6], rim: "#FF9A4A" }); } };
+      row(250, 0.92, 9, 0, 0.5); row(274, 1.16, 8, 6, 0.25); row(304, 1.5, 7, 0, 0); if (K.view[3] > 330) row(346, 1.9, 6, 10, -0.2); } }; } });
+
+  /* 8 Allah's anger: the rain is held back and the harvest is small (as the book says) */
+  S.push({ kind: "full", dur: 12, still: 8.4, cap: "Book page 12. Picture is illustrative.", alt: "Cracked dry land under a white hot sun; a man pulls up an empty bucket from a dry well", build(K) {
+    return { near: 290, edge: 0.2, edgeColor: "#7A4A14", cam: t => { const z = ph(t, 1, 8); return [lerp(190, 208, z), lerp(150, 186, z), lerp(380, 295, z)]; }, draw(t) {
+      K.light("dry"); K.sky("dry", null, 0, 196); K.sun(92, 62, 17, "#FFF6D0"); K.glow(92, 62, 260, "#FFF2C0", 0.4); K.cloud(230 + t * 5, 62, 0.62, 2, ["#FFFDF6", "#FBEBCB", "#E9CB98"], 0.9 * (1 - ph(t, 3, 8)));
+      K.peaks("a", 190, [[70, 60, 80, 80], [300, 84, 100, 90], [420, 60, 70, 70]], "#C49A72", 0.42, 0, 17); K.hill("a", { y: 198, b: [[80, 12, 80]] }, "#D9BA80", 0.22, 2); K.house(36, 210, 32, 24, { seed: 1, dep: 0.1 }); K.house(74, 212, 28, 21, { seed: 2, dome: 1, dep: 0.1 }); K.deadTree(118, 214, 0.42, 6, 0.05); K.hill("b", { y: 214, b: [] }, "#DDBB80", 0, 0); cracks(K, 214, 0.9);
+      /* whirl of dust */
+      { const x = 330 - t * 6, g = K.g; for (let i = 0; i < 9; i++) K.mist(((x + 400) % 560) - 60 + Math.sin(t * 4 + i * 0.8) * (2 + i * 1.2), 216 - i * 9, 5 + i * 2.6, 6, "#F2D9A4", 0.5); void g; }
+      K.wheat("w", 12, 110, 244, 4, 26, 15, 0.75, 1, 0.02); K.deadTree(338, 262, 1.18, 3, 0.05); K.beast("goat", 288, 248, 0.6, { nod: 24 + 6 * Math.sin(t), dir: -1 }); K.rock(24, 282, 34, 16, 5, "#C9A272"); K.rock(364, 292, 48, 22, 8, "#C9A272");
+      K.well(206, 268, 1.32); const lift = ph(t, 1.6, 6.6), tip = ph(t, 7.6, 8.4) * (1 - ph(t, 10.4, 11.4)), by = lerp(262, 226, lift); K.g.save(); K.g.beginPath(); K.g.rect(150, 120, 120, 131); K.g.clip(); K.line(new Path2D("M206 220 L" + 206 + " " + by), K.c("#8A6A3E"), 1.2); K.at(206, by, 1, 1, tip * 1.9, () => { K.fill("M-7 0 L7 0 L5.4 13 L-5.4 13 Z", K.lg(-7, 0, 7, 0, [[0, K.c("#B07C48")], [1, K.c("#6E4A2A")]])); K.line("M-7 0 Q0 -8 7 0", K.c("#5A3E26"), 1); K.line("M-6.4 4 L6.4 4 M-5.8 9 L5.8 9", K.c("#4A3422"), 1); }); K.g.restore();
+      K.line(new Path2D("M206 220 Q190 222 " + 172 + " " + (236 + 3 * Math.sin(t * 4) * (1 - lift))), K.c("#8A6A3E"), 1.2); if (tip > 0.6) K.drift(16, 3, [212, 232, 20, 40], 3, 30, 0.7, "#D9B47A", 0.9 * tip);
+      const hv = t > 1.4 && t < 6.6 ? Math.sin(t * 4) : 0; K.man(160, 276, 1.22, folk(4, { arm1: [72 + 16 * hv, 14], arm2: [66 - 16 * hv, 18], lean: 6 * hv * (1 - lift) + 6 * tip, nod: 22 * tip + 8 * ph(t, 9, 11) })); K.man(116, 284, 1.16, folk(2, { head: "scarf", robe: "#8A5A5E", cloth: "#C9A088", nod: 10 + 6 * ph(t, 8.6, 10), dir: 1 })); K.man(134, 288, 0.78, folk(5, { child: 1, head: "hair", robe: "#B4643E", nod: 6 })); K.pot(96, 286, 1.1);
+      K.drift(18, 9, [-40, 120, 460, 180], -9, 10, 1.6, "#A87C3E", 0.8, 1); K.g.save(); K.blend("screen", () => { for (let i = 0; i < 6; i++) K.mist(190 + Math.sin(t * 0.8 + i * 2) * 160, 210 + i * 3, 90, 4, "#FFF4D0", 0.16); }); K.g.restore(); } }; } });
+
+  /* 9 The messenger: only Allah chooses who receives His message. Light only, seen from above the clouds. */
+  S.push({ kind: "full", dur: 12, still: 12, cap: "Book page 13. Picture is illustrative.", alt: "Seen from above, the clouds part and soft light falls on a small village in a valley", build(K) {
+    return { near: 290, cam: t => [190, lerp(120, 190, ph(t, 0.5, 9)), lerp(380, 292, ph(t, 1, 10))], draw(t) {
+      const o = ph(t, 1.5, 9), L = ph(t, 2.5, 8.5); K.light("eve", "fresh", o); K.sky("eve", "dawn", o * 0.85, 176); K.stars(150, 6, 0.9 * (1 - o), 120); K.glow(190, 172, 230, "#FFE0A0", 0.5 * o);
+      K.peaks("a", 200, [[20, 90, 90, 80], [360, 96, 90, 90], [190, 58, 110, 110]], "#7E86B4", 0.38, 0.3, 27); K.fill("M-140 196 L520 196 L520 480 L-140 480 Z", K.c("#A9B878", 0.1)); K.hill("a", { y: 212, b: [[70, 12, 70], [320, 14, 70]] }, "#A6BC72", 0.14, 3); river(K, 212, 420, 206, 26, ["#CFE4EE", "#5E9AC0"], 2);
+      [[150, 236, 20, 15, 1], [174, 232, 18, 14, 2], [198, 238, 21, 16, 3], [160, 252, 24, 18, 4], [216, 252, 22, 17, 5], [190, 258, 20, 15, 6], [236, 238, 18, 13, 7], [130, 250, 18, 13, 8]].forEach(([x, y, w, h, i]) => K.house(x, y, w, h, { seed: i, dome: i % 3 === 0, lamp: 1 - o, flip: i % 4 === 1 })); [[118, 256], [250, 256], [142, 262], [228, 264]].forEach(([x, y], i) => K.tree(x, y, 0.26, i + 1, 0, 0)); K.hill("b", { y: 282, b: [[60, 20, 90], [330, 22, 90]] }, "#9CB465", 0, 1);
+      K.shafts(190, -60, 350, [[-13, 26], [-5, 34], [5, 38], [13, 26]], "#FFF3CC", 0.95 * L); K.glow(190, 246, 120, "#FFE9B0", 0.5 * L); K.drift(30, 8, [120, 60, 140, 200], 1.5, -4, 0.8, "#FFFBE8", 0.8 * L);
+      const cc = ["#F6EEFF", "#C9BEDF", "#7E7CAE"], cw = ["#FFFFFF", "#FFE9D2", "#E2AFA6"]; for (let i = 0; i < 14; i++) { const sd = i % 2 ? 1 : -1, r = i % 7, x = 190 + sd * (16 + r * 34 + o * (112 - r * 2)) + Math.sin(t * 0.25 + i) * 5, y = 196 + (r % 3) * 26 + (i % 4) * 10 + o * 14, s = 1.05 + (i % 3) * 0.3; K.cloud(x, y, s, 40 + i % 5, cc, 0.96 * (1 - o * 0.999), 1); K.cloud(x, y, s, 40 + i % 5, cw, 0.96 * Math.min(1, o * 1.6), 1); }
+      for (let i = 0; i < 8; i++) { const sd = i % 2 ? 1 : -1; K.cloud(190 + sd * (90 + (i >> 1) * 70 + o * 90), 308 + (i % 3) * 30, 1.8, 44 + i % 4, o > 0.5 ? cw : cc, 0.95, 1); } } }; } });
+
+  /* 10 Man or angel: ordinary people eat and drink, and have families */
+  S.push({ kind: "full", dur: 11, still: 6.4, cap: "Book page 13.", alt: "A family shares bread and water under a shady tree while children play nearby", build(K) {
+    return { near: 270, cam: t => { const z = ph(t, 0, 8); return [lerp(214, 184, z), lerp(150, 194, z), lerp(380, 276, z)]; }, draw(t) {
+      K.light("noon"); K.sky("noon", null, 0, 180); K.clouds([[30, 40, 0.7, 1, 3], [280, 58, 0.8, 2, 2.5], [480, 30, 0.6, 6, 3]], null, 0.95); K.peaks("a", 178, [[340, 74, 90, 90], [230, 54, 80, 80]], "#86A0C4", 0.5, 0.25, 33); K.hill("a", { y: 188, b: [[330, 18, 90], [120, 14, 90]] }, "#A2C672", 0.26, 3);
+      K.house(262, 206, 60, 44, { seed: 4, awn: "#3E7D8C" }); K.house(338, 212, 46, 34, { seed: 7, dome: 1 }); K.palm(250, 210, 0.85, 0.05, 2); K.hill("b", { y: 212, b: [[70, 10, 120]] }, "#93C05C", 0.02, 1); K.well(338, 246, 0.72);
+      K.tree(92, 246, 1.75, 5, 0.03, 0, "fruit"); K.shadow(130, 268, 128, 0.22);
+      mat(K, 166, 292, 150, "#B4483A", "#F0D49A"); K.basket(158, 278, 0.95, "#E8B25E", 6); K.disc(186, 281, 9, K.c("#E9D3A6"), 3); [[182, 279], [187, 277.6], [190, 280]].forEach(([x, y]) => K.disc(x, y, 4.2, K.c("#D79A4E"), 1.8)); K.pot(204, 283, 1);
+      const eat = (i, k) => { const c = (t * 0.42 + k) % 1, u = ph(c, 0.15, 0.32) * (1 - ph(c, 0.5, 0.7)); return [lerp(52, 100, u), lerp(30, 106, u)]; };
+      K.man(106, 276, 1.5, folk(0, { sit: 1, arm1: eat(0, 0), nod: 4 })); K.man(142, 262, 1.42, folk(4, { sit: 1, head: "scarf", robe: "#5E7A9A", cloth: "#A9C0D6", arm1: [58, 44], nod: 8 })); K.disc(158, 243, 4.6, K.lg(0, 236, 0, 250, [[0, K.c("#FFF6E4")], [1, K.c("#C9B08E")]]), 7.4, 0.75); K.disc(162.6, 237.6, 3.6, K.c("#F4E2C4")); K.disc(163.2, 238, 2.7, K.c("#D0A07A")); /* a baby in her arms */
+      const pour = ph(t, 4.6, 5.4) * (1 - ph(t, 7.6, 8.4)); K.man(224, 286, 1.62, folk(3, { dir: -1, arm1: [lerp(30, 82, pour), 20], arm2: [30, 40], nod: 12, hold1: g => { g.rotate(lerp(0.2, 1.4, pour)); K.at(4, 4, 0.62, 0.62, 0, () => K.pot(0, 0, 1, "#C0744A")); } })); 
+      go(K, folk(5, { child: 1, head: "hair", robe: "#D9763E", arm1: [84, 10], hold1: () => K.fill("M-1 -3 L4 -3 L3.4 2 L-0.4 2 Z", K.c("#C08A50")) }), 372, 186, 0.4, 4.4, 293, 1.12, 1); if (pour > 0.6) { K.line(new Path2D("M203 243 Q199 250 199.5 262"), K.c("#D8F0FA", 0, 0.95), 1.8); }
+      go(K, folk(2, { child: 1, head: "scarf", robe: "#E0A83A", cloth: "#F0D08A" }), 420, 262, 1.4, 6, 300, 1.0, -1); [0, 1, 2].forEach(i => { const x = 296 + i * 16 + Math.sin(t * 0.5 + i) * 9; K.beast("hen", x, 268 + i * 7, 0.92 - i * 0.12, { male: i === 0, nod: 40 * Math.max(0, Math.sin(t * 2.2 + i * 2)), walk: Math.sin(t * 0.5 + i) * 9, dir: Math.cos(t * 0.5 + i) > 0 ? 1 : -1 }); });
+      K.blades("g", -130, 510, (x, r) => 304 + r * 90, 260, 14, ["#5E9A40", "#7DB850", "#A6D068"], 0.05); K.flowers("f", -20, 400, 300, 330, 26, 2, 1); K.drift(8, 3, [0, 120, 240, 150], 4, 12, 1.8, "#8CBF5A", 0.8, 1); } }; } });
+
+  /* 11 Nuh the Messenger: his call is shown only as the light of a new day reaching the people. He is not drawn. */
+  S.push({ kind: "full", dur: 12, still: 11, cap: "Quran 71:1 and 26:107. Picture is illustrative.", alt: "Morning light breaks over a hill and spreads through the village as people come out of their homes to look", build(K) {
+    return { near: 330, cam: t => [190, lerp(168, 156, ph(t, 0, 9)), lerp(335, 380, ph(t, 0, 9))], draw(t) {
+      const d = ph(t, 1.4, 7), L = ph(t, 2.4, 8.5); K.light("eve", "gold", d); K.sky("eve", "fresh", d, 184); K.stars(120, 3, 0.8 * (1 - d * 1.4), 120); K.sun(190, lerp(186, 118, ph(t, 1, 9)), 17, "#FFF0B4", ph(t, 0.8, 2.4)); K.clouds([[20, 70, 0.7, 3, 2.6], [270, 54, 0.8, 1, 2.2]], WARMC, 0.4 + 0.5 * d);
+      K.shafts(190, lerp(176, 120, L), 330, [[-78, 34], [-56, 38], [-34, 40], [-12, 34], [12, 34], [34, 40], [56, 38], [78, 34]], "#FFE9A6", 0.62 * L); K.shafts(190, lerp(176, 120, L), 260, [[-150, 26], [-120, 26], [-100, 22], [100, 22], [120, 26], [150, 26]], "#FFF2C4", 0.4 * L);
+      K.peaks("a", 190, [[40, 84, 90, 80], [346, 88, 90, 90]], "#8C8AB4", 0.36, 0.25, 35); K.hill("a", { y: 206, b: [[190, 38, 78]] }, "#AEBE6A", 0.12, 1); K.tree(150, 180, 0.22, 2, 0, 0); K.cypress(236, 184, 0.3, 0);
+      K.hill("b", { y: 214, b: [] }, "#D2BA8A", 0, 2); K.fill("M176 214 L204 214 L330 480 L50 480 Z", K.lg(0, 214, 0, 400, [[0, K.c("#EBD8AE")], [1, K.c("#C4A878")]]));
+      K.house(96, 218, 44, 34, { seed: 2, lamp: 1 - d, door: 1 }); K.house(238, 218, 44, 34, { seed: 3, lamp: 1 - d, door: 1, dome: 1 }); K.house(20, 232, 66, 50, { seed: 5, lamp: 1 - d, door: 1, dome: 1 }); K.house(298, 232, 66, 50, { seed: 1, lamp: 1 - d, door: 1, awn: "#8A3E44" }); K.palm(86, 236, 0.95, 0.05, 1); K.palm(294, 236, 0.9, 0.05, 4);
+      K.glow(190, 260, 210, "#FFE9A6", 0.34 * L);
+      const back = (i, x0, x1, a, y, s, o) => { const f = lin(t, a, a + Math.abs(x1 - x0) / (24 * s)); if (f <= 0) return; if (f < 1) go(K, folk(i, o), x0, x1, a, a + Math.abs(x1 - x0) / (24 * s), y, s); else K.behind(x1, y, s, { stand: 1, robe: (o && o.robe) || VR[i % 6], cloth: (o && o.cloth) || VC[(i * 5) % 6], rim: "#FFE9A6", up: 0.3 * ph(t, a + 6, a + 7) * (i % 2) }); };
+      back(1, 112, 150, 3, 232, 0.74); back(4, 262, 226, 3.4, 233, 0.74); back(2, 52, 118, 3.2, 254, 0.98, { head: "scarf", robe: "#7A5A8A", cloth: "#B79AC2" }); back(5, 328, 258, 3.6, 256, 1.0); back(3, 40, 160, 4, 276, 1.22); back(0, 344, 214, 4.2, 280, 1.24); [[-20, 96, 6, 4.4, 300, 1.5], [410, 290, 8, 4.6, 302, 1.5]].forEach(([a, b, i, c, y, s]) => back(i, a, b, c, y, s));
+      for (let i = 0; i < 5; i++) K.bird(((t * 20 + i * 18) % 480) - 50, 86 + (i % 2) * 10 + i * 3, 0.85, i, "#5A5A78"); } }; } });
+
+  /* 12 What answer did his people give: they shake their heads, turn round and walk away from the light */
+  const square = (K, t) => { K.house(-20, 214, 62, 48, { seed: 5, dome: 1 }); K.house(52, 206, 44, 34, { seed: 2, awn: "#B5483A" }); K.house(118, 202, 36, 28, { seed: 6, dep: 0.1 }); K.house(238, 202, 36, 28, { seed: 3, dome: 1, dep: 0.1 }); K.house(290, 206, 46, 36, { seed: 8 }); K.house(346, 214, 60, 46, { seed: 1, awn: "#3E7D8C" }); K.palm(108, 208, 0.75, 0.06, 1); K.palm(280, 210, 0.8, 0.06, 3); void t; };
+  S.push({ kind: "full", dur: 12, still: 5, cap: "Quran 26:107 and 23:24. Picture is illustrative.", alt: "A crowd in the village square shakes their heads, turns away from the light and walks off", build(K) {
+    const P0 = [[62, 270, 0, 1.7], [98, 262, 3, 1.55], [134, 272, 5, 1.72], [252, 272, 1, 1.72], [286, 262, 4, 1.55], [322, 270, 2, 1.7], [84, 296, 2, 2.0], [128, 304, 4, 2.1], [258, 304, 0, 2.1], [304, 296, 5, 2.0]];
+    return { near: 320, cam: t => [190, lerp(184, 160, ph(t, 6, 11)), lerp(322, 380, ph(t, 6, 11.5))], draw(t) {
+      K.light("day"); K.sky("day", null, 0, 186); K.sun(64, 50, 11); K.clouds([[20, 66, 0.8, 1, 5], [240, 40, 0.9, 2, 4], [440, 74, 0.7, 5, 5]], null, 0.95); K.peaks("a", 186, [[80, 70, 90, 80], [300, 84, 90, 90]], "#86A0C4", 0.46, 0.25, 41); K.hill("a", { y: 196, b: [[190, 14, 110]] }, "#A2C270", 0.24, 1); K.hill("b", { y: 208, b: [] }, "#DCC494", 0, 2); square(K, t);
+      K.shafts(190, -80, 400, [[-6, 34], [0, 44], [6, 34]], "#FFF1BE", 0.75); K.glow(190, 272, 104, "#FFF0B0", 0.5);
+      P0.map((p, i) => [p, i]).sort((a, b) => a[0][1] - b[0][1]).forEach(([[x0, y, c, s], i]) => { const sd = x0 < 190 ? -1 : 1, a = 4.2 + (i % 5) * 0.42, f = lin(t, a, a + 6.4), k = f * 250, turn = t > a - 0.35, no = ph(t, 0.7 + (i % 4) * 0.3, 1.2 + (i % 4) * 0.3) * (1 - ph(t, a - 0.8, a - 0.4)), wv = no * (0.5 + 0.5 * Math.sin(t * 5 + i)); if (f >= 1) return; K.man(x0 + sd * k, y, s, { ...(i % 3 === 0 ? rich(i) : folk(c)), dir: turn ? sd : -sd, walk: f > 0 ? k / s : undefined, gait: cl(f * 30), shake: no * Math.sin(t * 9 + i) * 0.9, nod: no * 4 * Math.sin(t * 9 + i + 1), arm1: no > 0.05 && i % 2 ? [lerp(10, 92, no), lerp(10, 40 * wv - 10, no)] : undefined, lean: no * -4 }); });
+      K.drift(12, 5, [-60, 200, 520, 110], 16, 3, 1.5, "#C8A050", 0.75 * ph(t, 7, 10), 1); } }; } });
+
+  /* 13 Some said he only wanted to be a leader: a whisper goes along the line to an empty seat */
+  S.push({ kind: "full", dur: 12, still: 9.6, cap: "Book page 15.", alt: "A whisper passes from one person to the next until the last one points at an empty leader's seat", build(K) {
+    return { near: 240, cam: t => { const a = ph(t, 0.4, 7), z = ph(t, 8, 11); return [lerp(lerp(112, 250, a), 190, z), lerp(206, 156, z), lerp(236, 380, z)]; }, draw(t) {
+      K.light("gold"); K.sky("gold", null, 0, 190); K.sun(338, 70, 14, "#FFDF98"); K.clouds([[60, 50, 0.8, 4, 3], [280, 34, 0.7, 2, 2.5]], WARMC, 0.95); K.peaks("a", 186, [[120, 80, 100, 90], [330, 66, 80, 80]], "#9A86A2", 0.46, 0.2, 43); K.hill("a", { y: 198, b: [[60, 14, 90]] }, "#C2BE68", 0.2, 1); K.house(-10, 212, 52, 40, { seed: 2, dome: 1 }); K.house(62, 208, 44, 34, { seed: 6, awn: "#8A3E44" }); K.house(130, 206, 40, 30, { seed: 4 }); K.cypress(122, 210, 0.7, 0); K.hill("b", { y: 214, b: [] }, "#D8BC86", 0, 2);
+      K.shadow(305, 260, 84, 0.22); K.spr("seat", 230, 110, 150, 170, g => { [[238, 372, 248, 12], [250, 360, 236, 12], [262, 348, 224, 12]].forEach(([a, b, y, h], i) => { K.rect(a, y, b - a, h, K.lg(0, y, 0, y + h, [[0, K.c("#E9D3AA", 0, 1, 1.06)], [1, K.c("#A98E68")]])); K.rect(a, y, b - a, 1.8, K.c("#FFF0CC")); }); [268, 338].forEach(x => { K.rect(x, 142, 5, 82, K.lg(x, 0, x + 5, 0, [[0, K.c("#D9A850")], [1, K.c("#7A5426")]])); }); K.fill("M258 146 Q305 104 353 146 L348 154 Q340 148 332 154 Q323 148 314 154 Q305 148 296 154 Q287 148 278 154 Q270 148 262 154 Z", K.lg(0, 116, 0, 154, [[0, K.c("#B4303E")], [1, K.c("#6E1C2C")]])); K.disc(305, 121, 3.4, K.c("#F0C050")); K.fill("M284 224 L284 172 Q305 152 326 172 L326 224 Z", K.lg(284, 0, 326, 0, [[0, K.c("#E0AE52")], [1, K.c("#8A5E24")]])); K.fill("M289 222 L289 176 Q305 160 321 176 L321 222 Z", K.c("#8E2438")); K.rect(280, 200, 50, 9, K.c("#C23A4C")); K.rect(280, 208, 50, 16, K.c("#8A5E24")); [[280], [325]].forEach(([x]) => { K.rect(x, 186, 5, 38, K.c("#D9A850")); K.disc(x + 2.5, 185, 3.8, K.c("#F0C86A")); }); void g; });
+      K.glow(305, 190, 60, "#FFE09A", 0.3 + 0.25 * ph(t, 7, 8.6)); { const c = 0.5 + 0.5 * Math.sin(t * 2.4); [[290, 176], [320, 184], [305, 121]].forEach(([x, y], i) => { const k = Math.max(0, Math.sin(t * 1.6 + i * 2)) * c; K.line(new Path2D("M" + (x - 4 * k) + " " + y + " L" + (x + 4 * k) + " " + y + " M" + x + " " + (y - 4 * k) + " L" + x + " " + (y + 4 * k)), K.raw("#FFFBE0", 0.9 * k), 0.9); }); }
+      [28, 72, 116, 160, 204].forEach((x, i) => { const a = 0.8 + i * 1.35, w = ph(t, a, a + 0.45) * (1 - ph(t, a + 1, a + 1.4)), hear = i ? ph(t, a - 1.35, a - 0.9) * (1 - ph(t, a - 0.35, a)) : 0, pt = i === 4 ? ph(t, 7.2, 8) : ph(t, 8.4 + i * 0.15, 9.2 + i * 0.15) * (i % 2); K.man(x + w * 5 - hear * 2, 278 + (i % 2) * 7, 1.52, { ...(i % 2 ? rich(i) : folk(i + 1)), dir: 1, lean: w * 15 - hear * 7, nod: w * 10 - hear * 8, arm1: pt > 0.02 ? [lerp(8, 98, pt), lerp(12, -6, pt)] : w > 0.02 ? [lerp(8, 126, w), lerp(12, 62, w)] : undefined, shake: i === 4 && t > 8 ? Math.sin(t * 6) * 0.5 : 0 }); });
+      K.blades("g", -130, 510, (x, r) => 312 + r * 90, 120, 11, ["#A89A4A", "#C9B45E"], 0.05); } }; } });
+
+  /* 14 Nuh and his people: they worshipped stones that can do nothing, under the sky and the land that Allah made */
+  S.push({ kind: "full", dur: 12, still: 8.6, cap: "Quran 7:59. Picture is illustrative.", alt: "People bow to plain stones; a bird sits on top of one and a goat eats the food left there, and the stones do nothing", build(K) {
+    return { near: 270, cam: t => { const z = ph(t, 1, 5) * (1 - ph(t, 9.4, 12)); return [lerp(190, 176, z), lerp(150, 184, z), lerp(380, 280, z)]; }, draw(t) {
+      K.light("gold", "day", 0.7); K.sky("fresh", null, 0, 190); K.sun(306, 74, 16, "#FFE6A0"); K.shafts(306, 74, 300, [[24, 26], [40, 30], [58, 26], [8, 24]], "#FFF0BE", 0.4); K.clouds([[40, 44, 0.9, 2, 3], [220, 28, 0.8, 1, 2.6], [440, 58, 0.9, 4, 3]], WARMC, 0.95); K.peaks("a", 188, [[270, 104, 110, 100], [120, 76, 90, 90], [380, 80, 80, 80]], "#8EA0C0", 0.42, 0.28, 47); K.hill("a", { y: 196, b: [[330, 22, 80], [60, 12, 80]] }, "#A9C268", 0.2, 3); K.palm(352, 232, 0.95, 0.06, 1); K.tree(372, 240, 0.7, 2, 0, 0);
+      K.hill("b", { y: 236, b: [[130, 16, 110]] }, "#B8BE64", 0, 1); K.fill("M44 238 Q130 214 214 238 L222 250 Q130 262 36 250 Z", K.c("#C9B78E")); [[78, 1, 0.98], [130, 0, 1.36], [182, 3, 1.02]].forEach(([x, i, s]) => { K.shadow(x + 6, 240, 20 * s, 0.24); K.stone(x, 240, s, i, 1); });
+      /* the food in front of the stone, eaten by a goat */
+      const left = 1 - ph(t, 6, 11) * 0.8; mat(K, 134, 262, 42, "#8E3A48", "#E3C98E"); for (let i = 0; i < 9 * left; i++) K.disc(122 + (i % 5) * 6, 257 - (i > 4 ? 4 : 0), 3.1, K.c(["#D85A34", "#E8A83A", "#8FB044"][i % 3])); go(K, folk(3, { arm1: [70, 20], arm2: [76, 14], nod: 12, hold1: () => K.at(4, 3, 0.7, 0.7, 0, () => K.basket(0, 0, 1, "#E8A83A", 3)) }), -40, 40, 0, 3.2, 272, 1.24, 1);
+      const gx = lerp(330, 164, ph(t, 2.4, 5.8)), eating = t > 5.8; K.beast("goat", gx, 266, 1.0, { dir: -1, walk: !eating && t > 2.4 ? (330 - gx) : undefined, nod: eating ? 46 + 7 * Math.sin(t * 5) : 0, male: 1 });
+      [[74, 282, 0.2, 0], [198, 284, 0, 5], [238, 276, 0.4, 4]].forEach(([x, y, k, i]) => { const c = (t + k * 3) % 6, b = ph(c, 0.8, 2.2) * (1 - ph(c, 3.6, 5)); K.man(x, y, 1.26, folk(i, { kneel: 1, dir: x < 130 ? 1 : -1, bend: 80 * b, arm1: [lerp(20, 134, b), 12], arm2: [lerp(26, 140, b), 10] })); });
+      /* a bird lands on the tallest stone */
+      const f = ph(t, 3, 6.4), bx = lerp(330, 130, f), by = lerp(60, 146, f) - Math.sin(f * Math.PI) * 14; if (f < 1) K.bird(bx, by, 1.4, 1, "#3E6E9A", -1); else { K.at(130, 148 - 0.6 * Math.abs(Math.sin(t * 3)), 1.25, 1.25, 0, () => { K.fill("M-7 -3 L-13 1 L-6 0 Z", K.c("#2E547A")); K.disc(-1, -4, 6, K.c("#3E6E9A"), 4, -0.25); K.disc(4.6, -8 + Math.max(0, Math.sin(t * 2)) * 1.2, 3, K.c("#4E82B2")); K.fill("M7 -8.6 L10.4 -7.4 L7 -6.6 Z", K.c("#E3A83A")); K.line("M-1 0 L-1 2 M2 0 L2 2", K.c("#8A6A2E"), 0.8); }); }
+      K.beast("sheep", 262, 250, 0.72, { nod: 20, dir: 1 }); K.beast("sheep", 284, 256, 0.78, { nod: 14 + 8 * Math.sin(t), dir: -1, male: 1 }); K.blades("g", -130, 510, (x, r) => 304 + r * 90, 240, 14, ["#7E9A44", "#A3B456", "#C6CC6E"], 0.08); K.flowers("f", 0, 380, 300, 328, 18, 1.9, 1); } }; } });
+
+  /* 15 The council: they shake their heads and shut out the light */
+  S.push({ kind: "full", dur: 11, still: 7, cap: "Quran 7:59 to 62. Picture is illustrative.", alt: "Rich men of the council sit on cushions, shake their heads and pull a curtain across the light", build(K) {
+    return { near: 345, edge: 0.42, edgeColor: "#140808", cam: t => [202, lerp(160, 172, ph(t, 0, 9)), lerp(380, 348, ph(t, 0, 9))], draw(t) {
+      const shut = ph(t, 5.4, 8.6), g = K.g; K.light("hall", "red", shut * 0.62);
+      K.spr("tent", -140, -160, 660, 640, () => { K.rect(-140, -160, 660, 400, K.lg(0, -100, 0, 230, [[0, K.c("#8A2E3C")], [1, K.c("#C46A58")]])); for (let i = 0; i < 14; i++) { const x = -140 + i * 48; K.fill(new Path2D("M" + x + " -160 L" + (x + 24) + " -160 L" + (x + 24) + " 232 L" + x + " 232 Z"), K.c("#7A2434", 0, 0.5)); } K.speck(-140, 150, 500, 232, 60, 5, K.c("#E9BC54", 0, 0.25), 10, 1); K.fill("M-140 226 L520 226 L520 480 L-140 480 Z", K.lg(0, 226, 0, 400, [[0, K.c("#A8743E")], [1, K.c("#5E3A22")]])); K.fill("M20 232 L300 232 L344 330 L-24 330 Z", K.c("#7E2438")); K.fill("M34 237 L286 237 L322 322 L-2 322 Z", K.c("#E0B25A")); K.fill("M42 241 L278 241 L310 316 L10 316 Z", K.c("#2F5866")); for (let i = 0; i < 6; i++) { const x = 58 + i * 40; K.fill(new Path2D("M" + x + " 276 l14 -12 l14 12 l-14 12 Z"), K.c("#E0B25A")); K.fill(new Path2D("M" + (x + 6) + " 276 l8 -7 l8 7 l-8 7 Z"), K.c("#A8303E")); } });
+      /* doorway with the light outside */
+      g.save(); g.beginPath(); g.rect(300, 96, 64, 134); g.clip(); K.rect(300, 96, 64, 134, K.lg(0, 96, 0, 230, [[0, "#BFE4F4"], [0.6, "#FFF6CC"], [1, "#F2D68A"]])); K.fill("M300 206 Q330 190 364 202 L364 232 L300 232 Z", "#A9C468"); K.glow(332, 160, 60, "#FFFBE0", 0.9); g.restore(); K.rect(295, 92, 5, 140, K.c("#5E3A1E")); K.rect(364, 92, 5, 140, K.c("#5E3A1E")); K.rect(290, 88, 84, 6, K.c("#E0B25A"));
+      K.blend("screen", () => { g.fillStyle = K.lg(300, 0, 60, 0, [[0, K.raw("#FFEFB4", 0.62 * (1 - shut))], [1, K.raw("#FFEFB4", 0)]]); g.beginPath(); g.moveTo(300, 110); g.lineTo(364, 230); g.lineTo(300, 330); g.lineTo(20, 330); g.lineTo(40, 250); g.closePath(); g.fill(); });
+      const cx = lerp(362, 300, shut); K.fill(new Path2D("M" + cx + " 94 L368 94 L368 230 Q" + ((cx + 368) / 2) + " " + (236 + 4 * Math.sin(t * 3)) + " " + cx + " 229 Q" + (cx + 4 * Math.sin(t * 2.2)) + " 160 " + cx + " 94 Z"), K.lg(cx, 0, 368, 0, [[0, K.c("#A8303E")], [0.3, K.c("#6E1C2A")], [0.6, K.c("#A8303E")], [1, K.c("#6E1C2A")]])); for (let i = 1; i < 5; i++) K.line(new Path2D("M" + lerp(cx, 368, i / 5) + " 96 L" + lerp(cx, 368, i / 5) + " 228"), K.c("#4E121C", 0, 0.6), 1.4); K.line(new Path2D("M" + cx + " 226 Q" + ((cx + 368) / 2) + " 233 368 227"), K.c("#E0B25A"), 2.4);
+      [[70, 70], [240, 70]].forEach(([x, y]) => { K.line(new Path2D("M" + x + " -160 L" + x + " " + y), K.c("#3E2418"), 1); K.fill(new Path2D("M" + (x - 9) + " " + y + " Q" + x + " " + (y + 11) + " " + (x + 9) + " " + y + " Z"), K.c("#E0B25A")); K.fire(x, y + 1, 0.42); K.glow(x, y, 120, "#FFB04A", 0.2 + 0.32 * shut); });
+      [[44, 250, 0], [96, 242, 1], [150, 240, 2], [204, 242, 3], [254, 250, 0]].forEach(([x, y, i], k) => { K.disc(x, y + 1, 26, K.lg(0, y - 6, 0, y + 9, [[0, K.c(["#C23A4C", "#E0A83A", "#3E7D8C", "#C23A4C", "#7A4A9A"][k], 0, 1, 1.15)], [1, K.c("#4E1A28")]]), 8); const no = 0.5 + 0.5 * Math.sin(t * 0.9 + k * 1.3), w = k % 2 ? no : 0; K.man(x, y, 1.62, rich(i + k, { sit: 1, noShadow: 1, dir: k < 3 ? 1 : -1, shake: Math.sin(t * 5.4 + k) * 0.8 * no, nod: Math.sin(t * 5.4 + k + 1) * 4 * no, arm1: [lerp(34, 92, w), lerp(40, 10 + 26 * Math.sin(t * 6 + k), w)] })); });
+      K.basket(126, 296, 1.1, "#D8582E", 5); K.at(170, 300, 1.2, 1.2, 0, () => { K.disc(0, -1, 13, K.c("#E9C25A"), 3.4); K.disc(0, -2, 10, K.c("#8A5E24"), 2.2); [[-5, -4], [0, -5], [5, -4]].forEach(([a, b]) => K.disc(a, b, 3, K.c("#7A3A5E"))); }); K.pot(206, 300, 1.1, "#D9A840");
+      const pl = t > 5.1 && t < 8.7; K.man(lerp(384, 326, shut), 268, 1.78, folk(1, { dir: -1, walk: pl ? shut * 40 : undefined, gait: 0.8, arm1: [lerp(20, 128, ph(t, 4.6, 5.3)) - 60 * ph(t, 8.6, 9.4), 6], arm2: [lerp(10, 116, ph(t, 4.6, 5.3)) - 60 * ph(t, 8.6, 9.4), 8] })); K.drift(20, 6, [180, 100, 180, 150], -3, 3, 0.8, "#FFF4CC", 0.8 * (1 - shut)); } }; } });
+
+  /* 16 'The lowliest follow you': working people on one side in the light, the rich above them wave them away */
+  S.push({ kind: "full", dur: 12, still: 11.8, cap: "Quran 26:111 and 26:114 to 115. Picture is illustrative.", alt: "A potter, a smith and other working people stand together in warm light while rich men on a terrace point down and wave them away", build(K) {
+    return { near: 230, cam: t => { const a = ph(t, 2.4, 6.2), z = ph(t, 7.2, 10.8); return [lerp(lerp(96, 296, a), 190, z), lerp(lerp(206, 160, a), 158, z), lerp(232, 380, z)]; }, draw(t) {
+      K.light("day", "gold", 0.3); K.sky("day", null, 0, 190); K.sun(40, 60, 13, "#FFE9A8"); K.clouds([[120, 44, 0.8, 1, 3], [320, 30, 0.7, 6, 3]], WARMC, 0.95); K.peaks("a", 188, [[90, 76, 90, 90], [220, 60, 90, 90]], "#8EA0C0", 0.46, 0.25, 51); K.hill("a", { y: 200, b: [[60, 16, 90]] }, "#A9C268", 0.2, 1); K.house(2, 214, 44, 34, { seed: 3 }); K.house(66, 210, 38, 29, { seed: 6 }); K.tree(142, 220, 0.72, 1, 0, 0, "olive"); K.hill("b", { y: 222, b: [] }, "#CDB684", 0, 2);
+      K.spr("terrace", 200, 40, 320, 440, () => { K.rect(262, 70, 260, 124, K.lg(262, 0, 420, 0, [[0, K.c("#F0E0C0")], [1, K.c("#CDB48C")]])); [[290, 84], [350, 84]].forEach(([x, y]) => { K.fill(new Path2D("M" + x + " 194 L" + x + " " + (y + 24) + " Q" + (x + 16) + " " + (y - 6) + " " + (x + 32) + " " + (y + 24) + " L" + (x + 32) + " 194 Z"), K.c("#6E3A44")); K.line(new Path2D("M" + x + " 194 L" + x + " " + (y + 24) + " Q" + (x + 16) + " " + (y - 6) + " " + (x + 32) + " " + (y + 24) + " L" + (x + 32) + " 194"), K.c("#E0B25A"), 2.4); }); K.rect(256, 62, 270, 9, K.c("#E0B25A")); K.rect(256, 62, 270, 2, K.c("#FFF0C4")); K.rect(252, 194, 280, 290, K.lg(0, 194, 0, 330, [[0, K.c("#E6D2A8")], [1, K.c("#A08660")]])); for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) K.line(new Path2D("M" + (254 + i * 32 + (j % 2) * 16) + " " + (208 + j * 16) + " l0 14 m-16 0 l31 0"), K.c("#8A7048", 0, 0.42), 0.9); K.rect(246, 190, 290, 8, K.c("#F6E6C0")); [0, 1, 2, 3, 4, 5].forEach(i => { K.rect(204 + i * 9, 270 - i * 13, 60 - i * 9, 214, K.lg(0, 270 - i * 13, 0, 300, [[0, K.c("#E9D6AE", 0, 1, 1.06)], [0.16, K.c("#CBB488")], [1, K.c("#A08660")]])); }); });
+      K.glow(100, 240, 130, "#FFE9A8", 0.34 + 0.2 * ph(t, 7, 9)); const j = ph(t, 7, 9.2);
+      /* the workers: potter, smith, weaver, carrier */
+      const wk = 1 - j; K.at(38, 280, 1, 1, 0, () => { K.disc(0, -16, 13, K.c("#8A5A30"), 3.4); K.rect(-3, -16, 6, 16, K.c("#6E4522")); K.disc(0, 0, 11, K.c("#6E4522"), 3); K.at(0, -18, 1 + 0.05 * Math.sin(t * 6), 1, 0, () => K.pot(0, 0, 0.95, "#C0744A")); }); K.man(14, 278, 1.42, poor(0, { sit: 1, dir: 1, arm1: [72 + 6 * Math.sin(t * 5) * wk, 14], arm2: [66 - 6 * Math.sin(t * 5) * wk, 20], nod: 12 }));
+      K.at(98, 284, 1, 1, 0, () => { K.fill("M-13 -20 L13 -20 L8 -13 L6 -13 L6 -4 L10 0 L-10 0 L-6 -4 L-6 -13 L-9 -13 Z", K.lg(-13, 0, 13, 0, [[0, K.c("#8C929A")], [1, K.c("#40464E")]])); K.rect(-4, -23, 14, 3, K.raw("#FF9A3E", 0.55 + 0.4 * Math.sin(t * 6) * wk)); K.glow(2, -22, 22, "#FF8A2E", 0.35); }); const hm = (t * 1.5) % 1, up = wk > 0.5 ? (hm < 0.6 ? ease(hm / 0.6) : 1 - Math.pow((hm - 0.6) / 0.4, 2)) : 0; K.man(72, 284, 1.5, poor(1, { dir: 1, arm1: [lerp(62, 158, up), 14], arm2: [58, 26], lean: lerp(10, -4, up), hold1: () => K.at(0, 0, 1, 1, -0.5, () => { K.limb(-2, 0, 1.6, 9, 0, 1.4, K.c("#8A5A30")); K.rect(7, -3.6, 4.4, 7.2, K.c("#5E656E")); }) })); if (wk > 0.5) K.burst(100, 262, 9, 3, cl((hm - 0.98 + (hm < 0.5 ? 1 : 0)) * 2.6), 20, "#FFC860", 0.8, 20);
+      go(K, poor(3, { arm1: [150, 60], arm2: [144, 66], hold1: () => K.at(-1, -3, 0.9, 0.9, 0, () => K.basket(0, 0, 1, "#E3C05A", 4)) }), 196, 142, 0.4, 3.4, 276, 1.44, -1); K.man(122, 292, 1.5, poor(2, { dir: j > 0.4 ? 1 : -1, head: "scarf", robe: "#8E7A92", cloth: "#D0BFCE", short: 0, nod: 6, arm1: [30, 44] })); K.man(156, 296, 1.05, poor(4, { child: 1, head: "hair", dir: 1, robe: "#A8764A" }));
+      /* the rich above */
+      [[274, 0], [306, 1], [340, 2]].forEach(([x, i]) => { const p = ph(t, 4.4 + i * 0.5, 5.2 + i * 0.5), sw = p * Math.sin(t * 4 + i); K.man(x, 194, 1.42, rich(i, { dir: -1, lean: -3 - 3 * p, nod: -9 * p + (i === 1 ? 0 : 10), arm1: i === 0 ? [lerp(10, 62, p), lerp(12, -4, p)] : i === 1 ? [lerp(10, 74, p) + sw * 13, lerp(12, 18, p)] : [28, 88], arm2: i === 2 ? [30, 90] : undefined, shake: i === 2 ? Math.sin(t * 4) * 0.6 * p : 0 })); }); K.palm(398, 216, 1.3, 0.05, 2); } }; } });
+
+  /* 17 'Who could deliver me from Allah if I drive them away?': the door of a small house stays open to the believers */
+  S.push({ kind: "full", dur: 12, still: 11.5, cap: "Quran 11:30. Picture is illustrative.", alt: "At night a few believers with lanterns walk to a small house whose door is open and full of warm light", build(K) {
+    return { near: 250, cam: t => { const z = ph(t, 2, 11); return [lerp(200, 186, z), lerp(142, 196, z), lerp(380, 262, z)]; }, draw(t) {
+      K.light("night"); K.sky("eve", "night", 0.7, 200); K.milky(0.9); K.stars(190, 21, 1, 190); K.moon(70, 52, 9); K.peaks("a", 196, [[40, 78, 90, 90], [330, 100, 110, 90], [190, 58, 90, 90]], "#7488B4", 0.34, 0.3, 55); K.hill("a", { y: 208, b: [[300, 26, 100]] }, "#8FB068", 0.14, 1); [[318, 196, 18, 13], [344, 199, 16, 12], [296, 199, 15, 11]].forEach(([x, y, w, h], i) => K.house(x, y, w, h, { seed: i + 1, dep: 0.15, lamp: 0.4 }));
+      K.hill("b", { y: 236, b: [[190, 14, 150]] }, "#A6A070", 0, 1); K.cypress(120, 236, 0.95, 0.03); K.tree(268, 240, 0.95, 3, 0.02, 0, "olive"); const o = 0.75 + 0.25 * ph(t, 1, 3); K.house(152, 242, 62, 44, { seed: 2, lamp: 1, door: o }); K.bush(140, 246, 0.8, 3); K.bush(238, 248, 0.7, 5); lantern(K, 172, 206, 0.8, 1);
+      { const g = K.g; K.blend("screen", () => { g.fillStyle = K.lg(0, 242, 0, 300, [[0, K.raw("#FFB85A", 0.55)], [1, K.raw("#FFB85A", 0)]]); g.beginPath(); g.moveTo(177, 243); g.lineTo(193, 243); g.lineTo(226, 304); g.lineTo(140, 304); g.closePath(); g.fill(); }); } lamplit(K, 186, 262, 120, 0.4);
+      const lamp = { arm1: [58, 8], hold1: () => { K.g.rotate(0.12 * Math.sin(t * 3)); lantern(K, 0, 0, 0.62, 1); } }; go(K, poor(0, { ...lamp }), -40, 134, 0, 7.4, 268, 1.22, 1); go(K, poor(3, { arm1: [30, 40], arm2: [36, 46] }), -86, 104, 0.4, 8.6, 278, 1.28, 1); go(K, poor(2, { head: "scarf", short: 0, robe: "#8E7A92", cloth: "#D0BFCE" }), 420, 238, 0.4, 8, 270, 1.22, -1); go(K, poor(4, { child: 1, head: "hair", robe: "#A8764A" }), 446, 258, 0.6, 9, 274, 0.84, -1); go(K, poor(1, { ...lamp }), 462, 282, 0.8, 9.2, 284, 1.3, -1);
+      K.blades("g", -130, 510, (x, r) => 304 + r * 90, 220, 14, ["#5E8050", "#7F9C60", "#94B070"], 0.04); } }; } });
+
+  /* 18 The argument of the rich: every sort of good food and beautiful clothes */
+  S.push({ kind: "full", dur: 12, still: 7.4, cap: "Book page 16.", alt: "Rich people in fine clothes walk past stalls of fruit, gold and bright cloth in a busy market", build(K) {
+    return { near: 270, cam: t => { const p = ph(t, 0, 7), z = ph(t, 8.4, 11.6); return [lerp(lerp(120, 256, p), 190, z), lerp(194, 154, z), lerp(272, 380, z)]; }, draw(t) {
+      K.light("noon"); K.sky("noon", null, 0, 180); K.clouds([[60, 32, 0.7, 2, 3], [300, 48, 0.7, 5, 3]], null, 0.95); K.house(-30, 214, 74, 86, { seed: 3, dome: 1 }); K.house(60, 208, 60, 74, { seed: 5, col: "#E8CDA6" }); K.house(142, 208, 70, 92, { seed: 8, dome: 1, col: "#D9B48A" }); K.house(238, 208, 58, 70, { seed: 1, col: "#EBD6B2" }); K.house(312, 214, 76, 88, { seed: 6, dome: 1 }); K.hill("b", { y: 210, b: [] }, "#E4CC9C", 0, 2);
+      const flags = (y, x0, x1) => { const g = K.g; K.line(new Path2D("M" + x0 + " " + y + " Q" + ((x0 + x1) / 2) + " " + (y + 24) + " " + x1 + " " + (y + 2)), K.c("#7A5A3A"), 0.9); for (let i = 1; i < 12; i++) { const f = i / 12, x = lerp(x0, x1, f), yy = y + 48 * f * (1 - f) + 2 * f, w = Math.sin(t * 3 + i) * 2; g.beginPath(); g.moveTo(x - 5, yy); g.lineTo(x + 5, yy); g.lineTo(x + w, yy + 11); g.closePath(); g.fillStyle = K.c(["#D8483A", "#E9B43A", "#3E8C9A", "#8A4E9A"][i % 4]); g.fill(); } }; flags(118, -10, 200); flags(112, 196, 400);
+      const stall = (x, y, w, c, fn) => { K.shadow(x + w / 2, y, w * 0.6, 0.2); [x + 3, x + w - 6].forEach(px => K.rect(px, y - 74, 3.4, 74, K.c("#7A5230"))); fn(); K.rect(x - 2, y - 26, w + 4, 5, K.c("#C08A50")); K.rect(x, y - 21, w, 21, K.lg(0, y - 21, 0, y, [[0, K.c("#A8743E")], [1, K.c("#6E4622")]])); for (let i = 0; i < 6; i++) { const a = x - 6 + i * (w + 12) / 6, b = (w + 12) / 6; K.fill(new Path2D("M" + (a + 3) + " " + (y - 86) + " L" + (a + b + 1) + " " + (y - 86) + " L" + (a + b) + " " + (y - 66) + " Q" + (a + b / 2) + " " + (y - 58 + Math.sin(t * 2 + i) * 1.2) + " " + a + " " + (y - 66) + " Z"), K.c(i % 2 ? "#FBF0D8" : c, 0, 1, 1)); } };
+      stall(18, 252, 92, "#D0483A", () => { K.man(62, 246, 1.3, folk(4, { arm1: [70, 20], nod: 6 })); }); [[34, "#E8842E"], [62, "#C83A34"], [90, "#8FB044"]].forEach(([x, c], i) => K.basket(x, 227, 1.12, c, i + 2)); [[26, "#F0C23A"], [52, "#7A3A6A"], [80, "#E8A23A"]].forEach(([x, c], i) => K.basket(x, 268, 1.2, c, i + 6));
+      stall(142, 250, 86, "#3E7D9A", () => { K.man(186, 244, 1.3, folk(1, { arm1: [60, 30], nod: 4 })); }); [[156, 1.1], [176, 1.35], [198, 1.0], [214, 1.2]].forEach(([x, s]) => K.pot(x, 224, s, "#EBB83E")); K.disc(186, 262, 15, K.c("#E9BC4A"), 4.4); K.disc(186, 260, 11, K.c("#FFE28A"), 2.8); for (let i = 0; i < 8; i++) { const k = Math.max(0, Math.sin(t * 2.4 + i * 1.7)), x = 152 + (i * 37) % 70, y = 206 + (i * 13) % 58; K.line(new Path2D("M" + (x - 3.6 * k) + " " + y + " L" + (x + 3.6 * k) + " " + y + " M" + x + " " + (y - 3.6 * k) + " L" + x + " " + (y + 3.6 * k)), K.raw("#FFFFF0", k), 0.9); }
+      stall(262, 252, 98, "#8A4E9A", () => { }); [["#D0483A", 272], ["#2F8A9A", 290], ["#E9B43A", 308], ["#7A3E8E", 326], ["#3E8E5A", 344]].forEach(([c, x], i) => { const sw = Math.sin(t * 1.4 + i) * 1.6; K.fill(new Path2D("M" + (x - 6) + " 186 L" + (x + 8) + " 186 L" + (x + 9 + sw) + " 222 L" + (x - 7 + sw) + " 222 Z"), K.lg(x - 7, 0, x + 9, 0, [[0, K.c(c, 0, 1, 1.2)], [0.5, K.c(c, 0, 1, 0.82)], [1, K.c(c, 0, 1, 1.12)]])); K.line(new Path2D("M" + (x - 7 + sw) + " 219 L" + (x + 9 + sw) + " 219"), K.c("#F3DB9C"), 1.6); });
+      /* cloth of gold unrolled for the rich to see */
+      const u = ph(t, 4.2, 7); K.man(330, 278, 1.52, folk(3, { dir: -1, arm1: [84, 6], arm2: [72, 10], lean: -4 })); { const x1 = 314, x0 = lerp(308, 252, u), wv = q => Math.sin(t * 2.4 + q * 5) * 2.2; const g = K.g; g.beginPath(); g.moveTo(x1, 240); for (let i = 0; i <= 10; i++) { const q = i / 10; g.lineTo(lerp(x1, x0, q), 240 + 9 * Math.sin(q * Math.PI) + wv(q)); } for (let i = 10; i >= 0; i--) { const q = i / 10; g.lineTo(lerp(x1, x0, q), 268 + 8 * Math.sin(q * Math.PI) + wv(q + 0.2)); } g.closePath(); g.fillStyle = K.lg(x0, 0, x1, 0, [[0, K.c("#B02A5E")], [0.3, K.c("#E8567E")], [0.55, K.c("#B02A5E")], [0.8, K.c("#EE6A8C")], [1, K.c("#9A2050")]]); g.fill(); K.line(new Path2D("M" + x1 + " 264 Q" + ((x0 + x1) / 2) + " " + (276 + wv(0.7)) + " " + x0 + " " + (265 + wv(1.1))), K.c("#F6D06A"), 2.4); K.disc(x0, 255, 4, K.c("#C08A50"), 15); }
+      go(K, rich(1, { nod: -6, arm1: t > 5.6 ? [lerp(8, 84, ph(t, 5.6, 6.4)), 8] : undefined }), -40, 212, 0, 5.6, 284, 1.72, 1); go(K, rich(0, { nod: -6 }), -92, 166, 0, 6, 290, 1.76, 1); go(K, rich(2, { nod: -4 }), -150, 112, 0, 6.6, 286, 1.7, 1);
+      K.man(26, 298, 1.0, poor(1, { child: 1, head: "hair", dir: 1, nod: 4 })); K.pot(364, 292, 1.5, "#3E7D9A"); K.basket(384, 298, 1.5, "#E8842E", 9); } }; } });
+
+  /* 19 Nuh's call: the signs of Allah: rain, crops, the heavens and the earth, the sun and the moon */
+  S.push({ kind: "full", dur: 19, still: 9.4, cap: "Quran 71:2 to 4. Picture is illustrative.", alt: "Rain falls on dry land, the fields turn green and flowers open, then the sun sets and the moon and stars come out", build(K) {
+    return { near: 320, cam: t => { const z = ph(t, 1, 7) * (1 - ph(t, 11, 15)); return [190, lerp(150, 176, z) - 14 * ph(t, 13, 18), lerp(380, 322, z)]; }, draw(t) {
+      const wet = ph(t, 1.4, 3) * (1 - ph(t, 6, 7.6)), gr = ph(t, 3.4, 9), fine = ph(t, 6, 8.4), dn = ph(t, 11, 14.4), nt = ph(t, 14.4, 17.6);
+      if (t < 3) { K.light("dry", "grey", ph(t, 1.2, 3)); K.sky("dry", "grey", ph(t, 0.8, 2.6), 194); } else if (t < 8.6) { K.light("grey", "fresh", fine); K.sky("grey", "fresh", fine, 194); } else if (t < 14.4) { K.light("fresh", "dusk", dn); K.sky("fresh", "dusk", dn, 194); } else { K.light("dusk", "moon", nt); K.sky("dusk", "night", nt, 194); }
+      K.stars(200, 8, nt, 180); K.sun(lerp(150, 60, ph(t, 6, 14.6)), lerp(56, 204, ph(t, 9.4, 14.8)), 14, "#FFE9A8", fine * (1 - ph(t, 14, 15.4)) + (t < 1.6 ? 1 - ph(t, 0.4, 1.6) : 0)); K.moon(lerp(330, 284, ph(t, 13, 19)), lerp(190, 62, ph(t, 13, 18.6)), 12, ph(t, 13, 15));
+      { const a = 0.5 * ph(t, 7.4, 8.8) * (1 - ph(t, 10.4, 12)); if (a > 0) { const g = K.g; ["#E8483A", "#F09A3A", "#F4E05A", "#5AB45A", "#3E8AD0", "#7A5AB4"].forEach((c, i) => { g.beginPath(); g.arc(232, 236, 172 - i * 4.4, Math.PI * 1.02, Math.PI * 1.98); g.strokeStyle = K.raw(c, a); g.lineWidth = 4.8; g.stroke(); }); } }
+      const cb = lerp(1, 0, fine); for (let i = 0; i < 6; i++) K.cloud(lerp(-160, 20, ph(t, 0, 2.6)) + i * 72 + (1 - cb) * 330 + t * 2, 34 + (i % 3) * 18, 1.15 + (i % 2) * 0.3, 60 + i, ["#EEF2F5", "#C6CFD8", "#8C9AAA"], 0.95 * ph(t, 0, 1.4) * (1 - ph(t, 9, 11))); K.clouds([[60, 62, 0.6, 3, 3], [320, 84, 0.5, 1, 3]], WARMC, ph(t, 9, 11) * (1 - nt * 0.6));
+      K.peaks("a", 190, [[70, 62, 80, 80], [300, 86, 100, 90], [420, 60, 70, 70]], "#98A0B4", 0.42, 0.2, 17); K.hill("ad", { y: 198, b: [[80, 12, 80]] }, "#D9BA80", 0.22, 2); K.alpha(gr, () => K.hill("ag", { y: 198, b: [[80, 12, 80]] }, "#9CC868", 0.22, 3)); K.house(36, 210, 32, 24, { seed: 1, dep: 0.1, lamp: nt }); K.house(74, 212, 28, 21, { seed: 2, dome: 1, dep: 0.1, lamp: nt }); K.house(294, 210, 34, 26, { seed: 6, dep: 0.1, lamp: nt }); 
+      K.hill("bd", { y: 214, b: [] }, "#DDBB80", 0, 0); cracks(K, 214, 0.9 * (1 - gr)); K.alpha(gr, () => K.hill("bg", { y: 214, b: [] }, "#8CC458", 0, 1));
+      K.deadTree(118, 216, 0.42, 6, 0.05); K.alpha(gr, () => K.tree(118, 216, 0.42, 2, 0, 0)); K.wheat("w", 12, 130, 244, 5, 40, 19, lerp(0.35, 1.05, gr), t < 4 ? 1 : lerp(1, 0.12, ph(t, 4, 7)) + 0.4 * ph(t, 8, 12), 0.05); { const k = gr; K.alpha(1 - k * 0.999, () => K.deadTree(338, 262, 1.18, 3, 0.05)); if (k > 0) K.alpha(k, () => K.tree(338, 262, lerp(0.9, 1.3, ph(t, 4, 9)), 4, 0.02, 0, "fruit")); }
+      K.well(220, 264, 1.1); if (wet > 0) { K.rings(26, 5, [120, 252, 200, 60], wet); } if (gr > 0) { const g = K.g; g.fillStyle = K.lg(0, 268, 0, 292, [[0, K.c("#BFE2EE")], [1, K.c("#5EA4C4")]]); g.beginPath(); g.ellipse(160, 284, 46 * gr, 9 * gr, 0, 0, TAU); g.fill(); if (nt > 0.1) K.glint(160, 278, 291, 30, "#E6EEFF", 0.6 * nt); K.rings(8, 7, [126, 280, 66, 7], wet + 0.2); }
+      const joy = ph(t, 3, 4) * (1 - ph(t, 6.4, 7.6)); K.man(262, 286, 1.18, folk(4, { dir: -1, arm1: [lerp(8, 128, joy), lerp(12, 20, joy)], arm2: [lerp(8, 118, joy), lerp(12, 24, joy)], nod: -14 * joy - 10 * ph(t, 14, 16) })); K.man(292, 292, 1.1, folk(2, { head: "scarf", robe: "#8A5A5E", cloth: "#C9A088", dir: -1, nod: -8 * joy })); { const k = t * 22, x = 250 - Math.abs(((k * 0.6) % 90) - 45); K.man(x, 300, 0.76, folk(5, { child: 1, head: "hair", robe: "#D9763E", dir: ((k * 0.6) % 90) < 45 ? 1 : -1, walk: t > 3 && t < 13 ? k * 0.8 : undefined, arm1: [90 + 30 * joy, 20] })); }
+      K.flowers("f", -20, 400, 262, 330, 60, 2.2, ph(t, 6, 10)); K.alpha(gr, () => K.blades("g", -130, 510, (x, r) => 304 + r * 90, 260, 15, ["#5E9A40", "#7DB850", "#A6D068"], 0.06 + wet * 0.1)); K.beast("sheep", 100, 268, 0.8, { nod: 24, dir: 1 }); K.beast("sheep", 76, 274, 0.84, { nod: 18, dir: -1, male: 1 }); K.rain(wet * 0.85, 0.16); } }; } });
+
+  /* 20 They put their fingers in their ears: the call is shown as gentle ripples of light in the air */
+  S.push({ kind: "full", dur: 10, still: 4.6, cap: "Book page 17.", alt: "People cover their ears, pull their cloaks close and walk away as ripples of golden light pass over them", build(K) {
+    const EAR = { arm1: [228, -108], arm2: [124, 108] };
+    return { near: 250, cam: t => [lerp(180, 196, ph(t, 0, 9)), lerp(196, 188, ph(t, 0, 9)), lerp(252, 300, ph(t, 0, 9))], draw(t) {
+      K.light("dusk", "gold", 0.45); K.sky("dusk", "gold", 0.35, 196); K.sun(64, 150, 18, "#FFD48A"); K.clouds([[40, 60, 1, 3, 9], [240, 36, 1.1, 1, 8], [430, 80, 0.9, 5, 9]], WARMC, 0.85); K.peaks("a", 194, [[150, 76, 90, 90], [320, 92, 100, 90]], "#8A7EA4", 0.4, 0.2, 61); K.hill("a", { y: 204, b: [[300, 14, 90]] }, "#B4A862", 0.16, 1); K.house(292, 214, 48, 36, { seed: 4, lamp: 0.6 }); K.house(348, 218, 44, 34, { seed: 6, dome: 1, lamp: 0.6 }); K.palm(276, 218, 0.9, 0.7, 2); K.tree(26, 226, 0.95, 2, 0.6, 0.1); K.hill("b", { y: 222, b: [] }, "#C8AC78", 0, 2);
+      const g = K.g; for (let i = 0; i < 7; i++) { const f = ((t * 0.17 + i / 7) % 1), q = 40 + f * 460, a = 0.62 * Math.sin(f * Math.PI) * ph(t, 0.4, 1.6); K.blend("screen", () => { g.beginPath(); g.arc(-60, 230, q, -1.5, 1.2); [[26, 0.13], [15, 0.2], [7, 0.3], [2, 0.75]].forEach(([w, k]) => { g.strokeStyle = K.raw("#FFE8A6", a * k); g.lineWidth = w; g.stroke(); }); }); }
+      const L = [[96, 268, 1.9, 0], [158, 262, 1.75, 1], [222, 270, 1.95, 2], [286, 262, 1.75, 3], [128, 306, 2.5, 5], [234, 312, 2.55, 4]]; L.forEach(([x0, y, s, i]) => { const a = 1.3 + ((x0 - 60) / 90) * 0.45, c = ph(t, a, a + 0.7), mv = lin(t, a + 1.8, a + 30), x = x0 + mv * 28 * 26 * 0.42, xx = t < 14 ? x : ((x + 90) % 560) - 90, p = [lerp(8, EAR.arm1[0], c), lerp(12, EAR.arm1[1], c)]; const o = i % 2 ? rich(i) : folk(i, { cape: "#6E5240" }); K.man(xx, y, s, { ...o, dir: t < a + 1.2 ? -1 : 1, walk: mv > 0 ? (x - x0) / s : undefined, gait: cl(mv * 20), arm1: p, arm2: [lerp(8, EAR.arm2[0], c), lerp(12, EAR.arm2[1], c)], lean: 5 * c + 4 * cl(mv * 20), nod: 14 * c, wind: 0.5 + 0.25 * Math.sin(t * 1.6 + i), cape: o.cape, shake: c * (1 - ph(t, a + 1, a + 1.6)) * Math.sin(t * 10 + i) * 0.5 }); });
+      K.drift(22, 5, [-60, 150, 520, 170], 46, 7, 1.8, "#C08A3E", 0.8, 1); K.blades("g", -130, 510, (x, r) => 316 + r * 80, 180, 15, ["#8E8A44", "#B0A456", "#CDBE70"], -0.7 + 0.2 * Math.sin(t)); } }; } });
+
+  /* Sky and light that pass through several times of day: list of [time, name] */
+  const tod = (K, t, L, hor) => { let i = 0; while (i < L.length - 2 && t >= L[i + 1][0]) i++; const [a, n] = L[i], [b, m] = L[i + 1], f = ph(t, a, b); K.light(n, m, f); K.sky(n, m, f, hor); };
+
+  /* 21 Nuh's prayer: nine hundred and fifty years. A small plant becomes a great old tree, and still the people bow to stones. */
+  S.push({ kind: "full", dur: 17, still: 17, cap: "Quran 29:14, 11:36 and 11:32. Picture is illustrative.", alt: "Days, nights and seasons pass quickly while a small plant grows into a great old tree, and people still bow to stones", build(K) {
+    const N = 300, I = [0]; for (let i = 1; i <= N; i++) { const t = i / N * 17; I.push(I[i - 1] + lerp(0.2, 1, ph(t, 0.4, 5)) * (1 - 0.94 * ph(t, 10, 16.4))); }
+    const C = 3.40, cyc = t => { if (t >= 17) return 0.10 + C + (t - 17) * 0.0016; const q = t / 17 * N, i = Math.floor(q); return 0.10 + C / I[N] * lerp(I[i], I[i + 1], q - i); };
+    return { near: 270, cam: t => { const z = ph(t, 0, 10); return [lerp(240, 190, z), lerp(200, 150, z), lerp(275, 380, z)]; }, draw(t) {
+      const c = cyc(t), f = c % 1, n = ease(cl(0.5 - 0.78 * Math.sin(f * TAU))), dry = cl(0.5 + 0.75 * Math.sin(c * 2.2 + 3)); if (n < 0.5) { K.light("fresh", "dusk", n * 2); K.sky("fresh", "dusk", n * 2, 194); } else { K.light("dusk", "night", n * 2 - 1); K.sky("dusk", "night", n * 2 - 1, 194); }
+      K.stars(180, 5, n, 180); const arc = q => [lerp(-10, 390, q), 206 - 152 * Math.sin(q * Math.PI)]; if (f < 0.56) { const [x, y] = arc(f / 0.5); K.sun(x, y, 14, n > 0.2 ? "#FFC47A" : "#FFE9A8", 1 - ph(f, 0.5, 0.56)); } if (f > 0.48) { const [x, y] = arc((f - 0.5) / 0.5); K.moon(x, y, 10, ph(f, 0.48, 0.55)); }
+      K.clouds([[40, 60, 0.8, 2, 3], [260, 40, 0.9, 1, 2.5], [470, 70, 0.7, 5, 3.5]], WARMC, 0.8 * (1 - n * 0.6)); K.peaks("a", 190, [[50, 76, 90, 80], [330, 90, 100, 90], [180, 60, 90, 90]], "#8C94B4", 0.42, 0.28, 63); K.hill("a", { y: 200, b: [[70, 14, 90]] }, "#A8C06C", 0.2, 3);
+      [[14, 214, 34, 26, 1, 0, 99], [54, 212, 30, 23, 2, 0, 6.4], [90, 214, 28, 21, 3, 0, 99], [54, 213, 34, 30, 7, 6.8, 99], [124, 212, 28, 24, 8, 3.4, 99], [0, 226, 42, 34, 9, 8.4, 99]].forEach(([x, y, w, h, sd, a, b]) => { const k = (a ? pop(lin(t, a, a + 0.8)) : 1) * (1 - ph(t, b, b + 0.6)); grow(K, x, y, k, () => K.house(0, 0, w, h, { seed: sd, dome: sd % 3 === 0, lamp: n })); });
+      K.hill("b", { y: 220, b: [[270, 16, 120]] }, "#A9C060", 0.02, 1); K.alpha(dry, () => K.hill("bd", { y: 220, b: [[270, 16, 120]] }, "#CBB56A", 0.02, 1)); K.wheat("w", 128, 216, 240, 3, 26, 14, 0.4 + 0.6 * Math.abs(Math.sin(c * 1.6)), dry * 0.8, 0.1);
+      K.shadow(262, 252, 14 + 66 * ph(t, 1, 12), 0.22); const s = lerp(0.1, 1.72, Math.pow(ph(t, 0.2, 12.5), 0.9)); K.tree(262, 252, s, 3, 0.04 + 0.04 * Math.sin(c * 9), dry * 0.9); K.drift(14, 6, [150, 120, 230, 160], -14, 18, 2, "#D9A84A", dry * 0.8, 1);
+      [[52, 1, 0.8], [88, 0, 1.12], [124, 3, 0.8]].forEach(([x, i, q]) => { K.shadow(x + 3, 256, 16 * q, 0.22); K.stone(x, 256, q, i, 1); }); [[34, 288, 0, 0], [74, 294, 1, 0.8], [112, 294, 2, 1.6], [148, 288, 3, 2.4]].forEach(([x, y, i, k]) => { const w = (t + k) % 5, b = ph(w, 0.7, 1.9) * (1 - ph(w, 3, 4.2)); K.behind(x, y, 1.0, { bow: b, robe: VR[(i + Math.floor(c * 0.8)) % 6], cloth: VC[(i * 2 + Math.floor(c * 0.8)) % 6] }); });
+      K.blades("g", -130, 510, (x, r) => 306 + r * 90, 220, 14, ["#7E9A48", "#A0B458", "#C2C46A"], 0.12); if (n > 0.02) K.glow(75, 230, 60, "#FFB04A", 0.2 * n); } }; } });
+
+  /* 22 Nuh's prayer against those who would not believe: a still night and a great sky. Nobody is drawn. */
+  S.push({ kind: "full", dur: 13, still: 9, cap: "Book page 18.", alt: "A still night under a great sky of stars; the lamps go out one by one until one small house still glows", build(K) {
+    return { near: 330, edge: 0.3, cam: t => [190, lerp(186, 118, ph(t, 1, 11)), lerp(330, 380, ph(t, 0, 11)), 0.1], draw(t) {
+      K.light("night"); K.sky("night", null, 0, 224); K.g.save(); K.g.translate(190, 460); K.g.rotate(t * 0.003 - 0.05); K.g.translate(-190, -460); K.milky(1); K.milky(0.8); K.stars(260, 17, 1, 214); K.g.restore(); K.glow(190, 226, 240, "#5E86C8", 0.32);
+      const L = (a, d) => ph(t, a, a + 0.12) * (1 - ph(t, a + 0.12, a + (d || 0.7))), rep = t > 14 ? 14 + Math.floor((t - 14) / 6) * 6 + 2 : 99, fl = Math.max(L(9.4), L(9.8, 0.9), L(12.6), L(rep, 0.9)); for (let i = 0; i < 7; i++) K.cloud(i * 74 - 30 + t * 0.8, 214 - (i % 2) * 6, 0.8, 30 + i, ["#6E82B8", "#4A5C90", "#26325E"], 0.75 * ph(t, 5, 11), 1); K.glow(300, 214, 130, "#B8CCFF", 0.5 * fl);
+      K.peaks("a", 226, [[60, 50, 90, 80], [250, 64, 110, 90], [370, 46, 70, 80]], "#5E74A8", 0.2, 0.2, 66); K.hill("a", { y: 234, b: [[60, 12, 90], [300, 26, 80]] }, "#7E9E66", 0.08, 1);
+      [[18, 240, 26, 20, 1, 1.2], [50, 242, 24, 18, 2, 2.4], [84, 240, 26, 20, 3, 3.4], [118, 242, 22, 17, 4, 4.4], [148, 241, 24, 18, 5, 5.4], [180, 243, 22, 17, 6, 6.2]].forEach(([x, y, w, h, sd, a]) => K.house(x, y, w, h, { seed: sd, dome: sd % 3 === 0, lamp: 0.95 * (1 - ph(t, a, a + 0.5)) }));
+      const wd = ph(t, 9, 13); K.house(284, 216, 30, 22, { seed: 7, lamp: 1, door: 0.8 }); K.cypress(276, 217, 0.5, 0.05 + 0.2 * wd); K.tree(330, 220, 0.42, 3, 0.05 + 0.25 * wd, 0, "olive"); lamplit(K, 299, 212, 90, 0.5);
+      K.hill("b", { y: 268, b: [[90, 18, 120]] }, "#5E7E54", 0, 1); K.tree(20, 286, 1.1, 5, 0.04 + 0.3 * wd, 0); K.palm(352, 292, 1.2, 0.05 + 0.4 * wd, 1); K.blades("g", -130, 510, (x, r) => 296 + r * 110, 240, 15, ["#4E7048", "#6A8C58", "#86A46A"], 0.04 + 0.5 * wd); } }; } });
+
+  /* 23 The Ark is built on dry land, by day and by night. The tools move by themselves; the mockers point and laugh. */
+  S.push({ kind: "full", dur: 21, still: 14.6, cap: "Quran 11:38. Picture is illustrative.", alt: "On dry land a great wooden ship is built, beams first, then planks and a roof, with tools that move by themselves while people point and mock", build(K) {
+    const X = 212, Y = 240, A = 1.26;
+    return { near: 200, cam: t => { const z = ph(t, 2.4, 9), e = ph(t, 17, 21); return [lerp(150, 190, z), lerp(210, 150, z), lerp(210, 384, z) - 8 * e]; }, draw(t) {
+      tod(K, t, [[0, "day"], [4.5, "day"], [7, "gold"], [8.8, "dusk"], [10.4, "night"], [12.2, "night"], [13.8, "dawn"], [15.6, "day"]], 200); const nt = ph(t, 8.8, 10.4) * (1 - ph(t, 12.2, 13.8)), s1 = lin(t, 0, 9.4); K.stars(180, 12, nt, 190); K.moon(300, 52, 11, nt); K.sun(lerp(180, 350, s1), 208 - 160 * Math.sin(Math.PI * lerp(0.5, 1.02, s1)), 14, "#FFE3A0", 1 - ph(t, 8.6, 9.4)); K.sun(lerp(20, 78, ph(t, 13, 19)), lerp(210, 58, ph(t, 13, 19)), 14, "#FFEBB0", ph(t, 13, 13.8));
+      K.clouds([[30, 48, 0.8, 1, 4], [250, 34, 0.7, 3, 3.4], [440, 66, 0.8, 2, 4]], WARMC, 0.85 * (1 - nt * 0.6)); K.peaks("a", 198, [[30, 90, 90, 80], [350, 104, 100, 90], [180, 60, 100, 100]], "#9A98B4", 0.44, 0.24, 71); K.hill("a", { y: 208, b: [[60, 12, 90]] }, "#CDBE84", 0.2, 2); K.palm(28, 230, 0.9, 0.06, 1); K.tree(360, 226, 0.6, 2, 0, 0, "olive"); K.hill("b", { y: 222, b: [] }, "#DDC492", 0, 2);
+      const p = lin(t, 0.5, 16.6), pl = lin(p, 0.22, 0.68), on = t < 16.6; K.shadow(X, Y + 3, 176, 0.24 * ph(t, 1, 5));
+      const pole = (x, h) => K.limb(x, Y + 6, 3.4, x, Y + 6 - h, 2.6, K.c("#A8805A", 0, 1, 0.9)), sc = ph(t, 3, 5) * (1 - ph(t, 16.8, 18)); K.alpha(sc, () => { [70, 122, 302, 354].forEach(x => pole(x, 134 * ph(t, 3, 5))); [[60, 132, 196], [60, 132, 156], [292, 364, 196], [292, 364, 156]].forEach(([a, b, y]) => K.rect(a, y, b - a, 3.4, K.c("#C79A68"))); });
+      [130, 180, 246, 296].forEach(x => K.rect(x, Y - 1, 12, 9, K.c("#8A6038")));
+      K.ark(X, Y, A, { p, lamp: p < 1 ? 0.8 * nt : 0 });
+      K.alpha(sc, () => { K.line(new Path2D("M102 " + (Y + 12) + " L118 150 M113 " + (Y + 12) + " L128 150"), K.c("#B98E5E"), 2.6); let d = ""; for (let i = 0; i < 9; i++) { const f = i / 9 + 0.05; d += "M" + lerp(102, 118, f) + " " + lerp(Y + 12, 150, f) + " L" + lerp(113, 128, f) + " " + lerp(Y + 12, 150, f); } K.line(d, K.c("#B98E5E"), 1.8); });
+      /* tools that move by themselves */
+      const pt = (u, v) => { const q = K.arkPoint(u, v); return [X + q[0] * A, Y + q[1] * A]; }; if (on) { if (p < 0.24) { [[-0.4, 0], [0.32, 0.4]].forEach(([u, k]) => { const [x, y] = pt(u, 0.9); K.hammer(x + 14, y - 8, 1.25, 1, k); }); } else if (p < 0.68) { const v = cl(1 - pl - 0.04); [[-0.66, 0], [-0.12, 0.35], [0.5, 0.7]].forEach(([u, k]) => { const [x, y] = pt(u, v); K.hammer(x + 16, y + 2, 1.2, 1, k); }); } else if (p < 0.86) { [[-50, 0], [20, 0.5]].forEach(([dx, k]) => K.hammer(X + dx * A + 14, Y - lerp(56, 92, lin(p, 0.66, 0.86)) * A, 1.15, 1, k)); } else [[-40, 0], [34, 0.5]].forEach(([dx, k]) => K.hammer(X + dx * A + 14, Y - 116 * A, 1.1, 1, k)); }
+      K.logs(300, 288, 0.95, Math.ceil(lerp(10, 2, ph(t, 3, 15)))); K.boards(188, 276, 0.95, Math.ceil(lerp(3, 8, ph(t, 1, 5)) - 7 * ph(t, 6, 15))); [[196, 279], [232, 279]].forEach(([x, y]) => K.line(new Path2D("M" + (x - 5) + " " + (y + 10) + " L" + x + " " + y + " L" + (x + 5) + " " + (y + 10)), K.c("#7A5230"), 2.4)); K.saw(204, lerp(262, 254, ph(t, 1, 5)) + 6, 1.05, on); if (on) K.burst(214, 270, 9, 4, (t * 1.6) % 1, 14, "#F0D49A", 0.8, 16);
+      /* pot of pitch on the fire */
+      K.fire(276, 268, 0.62); K.fill("M264 252 L288 252 Q290 266 276 266 Q262 266 264 252 Z", K.c("#2E2A2C")); K.disc(276, 252, 12, K.c("#4A4244"), 3); smoke(K, 276, 248, 0.7, 0.3, "#8A8080");
+      /* the mockers */
+      [[34, 292, 1.56, 0], [72, 300, 1.62, 1], [112, 296, 1.56, 2]].forEach(([x, y, s, i]) => { const a = 4.2 + i * 1.1, w = ph(t, a, a + 0.7), lg = w * (0.5 + 0.5 * Math.sin(t * 0.9 + i * 2)); go(K, rich(i, { arm1: t > a ? (i === 1 ? [lerp(8, 34, w), lerp(12, 84, w)] : [lerp(8, 108 + 8 * Math.sin(t * 3 + i), w), lerp(12, -4, w)]) : undefined, arm2: i === 2 && t > a ? [30, 88] : undefined, lean: -7 * lg + Math.sin(t * 9 + i) * 2 * lg, nod: -10 * lg + Math.sin(t * 9 + i) * 3 * lg }), x - 130, x, 1.2 + i * 0.3, 4.6 + i * 0.3, y, s, 1); });
+      if (K.view[3] > 330) { K.rock(40, 372, 60, 26, 4, "#C9AE84"); K.boards(230, 366, 1.8, 3); } } }; } });
+
+  /* 24 The flood: a pair of every kind go in, the sky opens, water gushes from the ground, and the Ark rides on waves like mountains */
+  S.push({ kind: "full", dur: 36, still: 9.6, cap: "Quran 11:40 and 11:42. Picture is illustrative.", alt: "Animals walk up into the Ark two by two, the rain pours, water bursts from the ground and rises, and the Ark sails on waves like mountains", build(K) {
+    const X = 244, Y = 226, A = 1.04, GY = 250, SPD = 46, Q = [["elephant", 0.52], ["giraffe", 0.52], ["camel", 0.56], ["lion", 0.62], ["zebra", 0.58], ["deer", 0.6], ["cow", 0.55], ["sheep", 0.64], ["rabbit", 0.95], ["hen", 0.95]], W = { elephant: 52, giraffe: 40, camel: 42, lion: 38, zebra: 38, deer: 32, cow: 42, sheep: 26, rabbit: 17, hen: 16 };
+    const L = []; let off = 0; Q.forEach(([k, s]) => { [1, 0].forEach(m => { L.push({ k, s: s * (m ? 1 : 0.92), m: !!m, o: off }); off += W[k]; }); off += 7; });
+    const T1 = (off + 146) / SPD; /* when the last pair is inside */
+    return { near: 240, edge: 0.3, cam: t => { const b = ph(t, 1.5, 6.5), o = ph(t, T1 - 2.5, T1 + 2); return [lerp(lerp(108, 170, b), 190, o), lerp(lerp(198, 188, b), 154, o), lerp(lerp(242, 268, b), 380, o)]; }, draw(t) {
+      const T = t - T1, st = ph(t, 7, T1 + 1), dk = ph(T, 1, 7); if (T < 1) { K.light("day", "storm", st * 0.85); K.sky("day", "storm", st * 0.95, 200); } else { K.light("storm", "dark", dk * 0.6); K.sky("storm", "dark", dk * 0.7, 200); }
+      const rn = ph(t, T1 - 4, T1 + 1.5), rise = ph(T, 3.4, 11), sea = ph(T, 8, 13), am = lerp(1.5, 31, ph(T, 7, 15)) + 4 * Math.sin(t * 0.3) * sea, top = lerp(330, 196, rise);
+      K.sun(70, 66, 13, "#FFE3A0", 1 - st * 1.4); for (let i = 0; i < 9; i++) K.cloud(lerp(430 + i * 52, i * 58 - 70, ph(t, 4, T1 + 0.5)) + ((t * 7) % 58), 30 + (i % 3) * 20, 1.35 + (i % 2) * 0.4, 70 + i % 5, DARKC, 0.97 * ph(t, 3, 7));
+      const fg = K.bolt([T1 + 0.9, T1 + 3.6, T1 + 7.4, T1 + 12, T1 + 16.4, T1 + 22, T1 + 28].concat(T > 30 ? [T1 + 33 + Math.floor((T - 30) / 7) * 7] : []), [[96, 20, 176, -1], [318, 16, 170, 1], [150, 10, 180, 0], [60, 14, 172, 1]]);
+      const land = 1 - ph(T, 8.6, 13); if (land > 0) K.at(0, 104 * (1 - land), 1, 1, 0, () => {
+        K.peaks("a", 200, [[40, 84, 80, 80], [330, 96, 100, 90], [180, 64, 90, 90]], "#8E98B0", 0.42, 0.2, 73); K.hill("a", { y: 212, b: [[46, 58, 52]] }, "#A3B268", 0.12, 1);
+        /* people climb the hill to get away from the water */
+        if (T > 0.8) for (let i = 0; i < 7; i++) { const f = ph(T, 1.4 + i * 0.45, 8.5 + i * 0.45), x = lerp(128 - i * 4, 40 + i * 7, f), y = 213 - 58 * Math.exp(-Math.pow((x - 46) / 52, 2)); K.man(x, y + 1, 0.4, folk(i, { dir: -1, noShadow: 1, walk: f > 0 && f < 1 ? (128 - x) / 0.4 : undefined, lean: 14 * (1 - f), arm1: f >= 1 ? [150 + 14 * Math.sin(t * 5 + i), 10] : undefined })); }
+        K.tree(20, 232, 0.72, 1, 0.1 + 0.9 * rn, 0); K.palm(344, 236, 1, 0.1 + 0.9 * rn, 2); K.hill("b", { y: 224, b: [] }, "#BDB478", 0, 1); K.tree(384, 262, 1.1, 5, 0.1 + 0.8 * rn, 0); });
+      const lay = (dy, a, k, v, p, c, c2, foam) => ({ y: top + dy, a: a * am / 24, k, v, p, c, c2, foam: foam * (0.4 + 0.6 * sea) }); if (rise > 0) { K.wave(lay(-34, 13, 0.026, 0.7, 0, "#6E8E9E", "#3E5E70", 0.4)); K.wave(lay(-16, 20, 0.021, -0.6, 2, "#5E8496", "#345468", 0.6)); }
+      const B = lay(2, 24, 0.0172, 0.75, 1, "#4E7A8E", "#27485C", 0.9), wx = K.waveY(X, B, t), sl = (K.waveY(X + 34, B, t) - K.waveY(X - 34, B, t)) / 68, afl = ph(T, 6.4, 8.6), ay = Math.min(Y, lerp(Y, wx + 19, afl)), rot = afl * (Math.atan(sl) * 36 * sea + Math.sin(t * 1.35) * 1.6), ax = X - 40 * ph(T, 9, 14) + Math.sin(t * 0.5) * 7 * afl;
+      const rk = 1 - ph(T, 0.6, 2.4), lamp = ph(t, 5, 11); K.shadow(X, Y + 3, 140, 0.24 * land * (1 - afl)); K.ark(ax, ay, A, { lamp, rot, ramp: rk > 0.02 ? 1 : 0 });
+      const [x0, , x1, y1] = K.ramp(X, Y, A, rk, GY);
+      /* the pairs walk to the ramp, up it and in through the door */
+      if (T < 1) { const len = Math.hypot(x1 - x0, y1 - GY); L.slice().reverse().forEach((q, i) => { const d = 112 + t * SPD - q.o, x = d < x0 ? d : x0 + (d - x0) * (x1 - x0) / len, y = d < x0 ? GY + (i % 2) * 4 : lerp(GY + (i % 2) * 4, y1 + 1, cl((d - x0) / len)); if (x < -90 || x > x1 + 70) return; K.throughDoor(X, Y, A, () => K.beast(q.k, x, y, q.s * (d > x0 ? lerp(1, 0.9, (d - x0) / len) : 1), { walk: d / q.s, male: q.m, k: i, nod: q.k === "giraffe" && d > x0 + len * 0.45 ? 26 * cl((d - x0 - len * 0.45) / 30) : 0 })); }); }
+      for (let i = 0; i < 6; i++) { const f = lin(t, 1.5 + i * 1.5, 7 + i * 1.5); if (f > 0 && f < 1) K.bird(lerp(-30, X - 6, f), lerp(70 + (i >> 1) * 22, Y - 124 * A, ease(f)) + Math.sin(t * 2 + i) * 4, lerp(1.4, 0.7, f), i, ["#F4EFE4", "#5A7AA8", "#B4583A"][i >> 1]); }
+      if (land > 0.02) K.alpha(land, () => [[30, 262, 1.1, 2.0], [78, 284, 1.4, 2.5], [150, 276, 1.1, 3.0], [352, 270, 1.2, 2.3], [306, 290, 1.4, 2.8]].forEach(([x, y, s, a]) => K.spring(x, y, s, ph(T, a, a + 1) * (1 - ph(T, 8.4, 9.8)))));
+      /* water in front */
+      if (rise > 0) { K.wave({ ...B, y: B.y + 9, p: 1.25 }); K.wave(lay(40, 26, 0.0150, -0.7, 3.4, "#42708A", "#1D3C50", 1)); K.wave(lay(86, 30, 0.0125, 0.8, 5, "#36617A", "#152E40", 1.1)); if (K.view[3] > 330) K.wave(lay(140, 34, 0.011, -0.7, 1, "#2C526A", "#0F2433", 1.1)); if (sea > 0.2) [0, 1, 2].forEach(i => { const f = (t * 0.42 + i / 3) % 1; K.spray(ax - 104 + i * 104, ay - 2, 30, f, i + Math.floor(t * 0.42 + i / 3) * 3); }); }
+      K.rings(20, 5, [0, 236, 380, 70], rn * land * (1 - rise)); K.rain(rn * 0.9, 0.28 + 0.15 * sea, 1.1); K.flash(fg * 0.18); } }; } });
+
+  /* 25 There is no refuge from Allah except in Him: the last mountain tops go under, and only the lit Ark is safe */
+  S.push({ kind: "full", dur: 12, still: 5, cap: "Quran 11:43. Picture is illustrative.", alt: "The small lit Ark rides huge dark waves in a storm as the last mountain tops disappear under the water", build(K) {
+    return { near: 330, edge: 0.4, cam: t => [190, 150, lerp(380, 338, ph(t, 1, 11))], draw(t) {
+      K.light("dark"); K.sky("dark", null, 0, 170); for (let i = 0; i < 9; i++) K.cloud(((i * 62 + t * 9) % 560) - 90, 16 + (i % 3) * 22, 1.5 + (i % 2) * 0.4, 80 + i % 4, DARKC, 0.97); const per = Math.floor(t / 7) * 7, fg = K.bolt([per + 1.6, per + 5], [[318, 24, 150, -2], [66, 20, 156, 2]]); K.glow(t < per + 2.4 ? 318 : 66, 40, 170, "#A8C4F4", 0.42 * fg);
+      const sk = ph(t, 1, 8.5); K.at(0, 74 * sk, 1, 1, 0, () => K.peaks("a", 176, [[318, 82, 60, 60], [60, 58, 60, 60]], "#7E8AA0", 0.16, 0.2, 81));
+      K.wave({ y: 164, a: 9, k: 0.03, v: 0.6, p: 0, c: "#7494A6", c2: "#486A7E", foam: 0.4 }); K.wave({ y: 184, a: 22, k: 0.0195, v: -0.55, p: 2, c: "#6088A0", c2: "#345468", foam: 0.7 }); if (sk < 0.9) [0, 1].forEach(i => K.spray(i ? 62 : 318, 168, 26, (t * 0.5 + i * 0.5) % 1, i + Math.floor(t * 0.5 + i * 0.5)));
+      const B = { y: 222, a: 40, k: 0.0142, v: 0.62, p: 1.1, c: "#4E7C94", c2: "#25475C", foam: 1 }, X = 188 + Math.sin(t * 0.3) * 12, y = K.waveY(X, B, t), sl = (K.waveY(X + 26, B, t) - K.waveY(X - 26, B, t)) / 52; K.ark(X, y + 13, 0.56, { lamp: 1, rot: Math.atan(sl) * 42 + Math.sin(t * 1.7) * 2 }); K.glow(X, y - 34, 110, "#FFB85A", 0.42); K.wave(B); K.glint(X, y + 4, y + 34, 26, "#FFC878", 0.34);
+      K.wave({ y: 274, a: 42, k: 0.0122, v: -0.7, p: 3.2, c: "#3E6A82", c2: "#19384A", foam: 1.15 }); K.wave({ y: 336, a: 40, k: 0.0110, v: 0.75, p: 5, c: "#315A72", c2: "#112A3A", foam: 1.2 }); if (K.view[3] > 340) K.wave({ y: 396, a: 40, k: 0.0100, v: -0.7, p: 0, c: "#284C62", c2: "#0C1F2C", foam: 1.2 });
+      K.rain(0.9, 0.42, 1.2); K.flash(fg * 0.18); } }; } });
+
+  /* 26 Nuh's son: a figure with no face climbs a mountain; the Ark's light comes near; he climbs higher; the waves come between them */
+  S.push({ kind: "full", dur: 24, still: 8.6, cap: "Quran 11:42 to 43. Picture is illustrative.", alt: "The Ark comes near a lone figure on a mountain, he turns away and climbs higher, and a great wave rises between them; then only the sea is left", build(K) {
+    const PT = [[221, 239], [240, 207], [258, 178], [277, 146], [291, 116], [307, 96]], at = f => { const q = cl(f) * (PT.length - 1), i = Math.min(PT.length - 2, Math.floor(q)), k = q - i; return [lerp(PT[i][0], PT[i + 1][0], k), lerp(PT[i][1], PT[i + 1][1], k)]; };
+    return { near: 230, edge: 0.4, cam: t => { const a = ph(t, 3.4, 7), b = ph(t, 9.4, 12.6), c = ph(t, 13, 16.5), e = ph(t, 18.5, 23); let x = lerp(250, 190, a), y = lerp(178, 152, a), w = lerp(232, 372, a); x = lerp(x, 256, b); y = lerp(y, 146, b); w = lerp(w, 262, b); x = lerp(x, 194, c); y = lerp(y, 150, c); w = lerp(w, 380, c); return [lerp(x, 172, e), y, w - 40 * e]; }, draw(t) {
+      const dn = ph(t, 17.6, 21.6), gone = t > 17.2; K.light("storm", "dark", 0.45); K.sky("storm", "dark", 0.5, 190); for (let i = 0; i < 9; i++) K.cloud(((i * 62 + t * 8) % 560) - 90, 14 + (i % 3) * 20, 1.45 + (i % 2) * 0.4, 90 + i % 4, DARKC, 0.97); const fg = K.bolt([2.6, 8.9, 14.2, 19.8].concat(t > 24 ? [Math.floor(t / 8) * 8 + 3] : []), [[120, 16, 170, 1], [346, 14, 120, -1], [70, 16, 176, 1], [310, 20, 180, 0]]);
+      const top = lerp(232, 206, ph(t, 0, 16)), am = lerp(0.75, 1, ph(t, 0, 10)); K.wave({ y: top - 34, a: 8, k: 0.028, v: 0.6, p: 0, c: "#7494A6", c2: "#486A7E", foam: 0.4 }); K.wave({ y: top - 17, a: 14 * am, k: 0.0205, v: -0.55, p: 2, c: "#6088A0", c2: "#345468", foam: 0.6 });
+      /* the Ark comes near with its light, and later sails on */
+      const B = { y: top, a: 20 * am, k: 0.0168, v: 0.62, p: 1.1, c: "#4E7C94", c2: "#25475C", foam: 0.9 }, X = lerp(lerp(-110, 92, ph(t, 3, 8.4)) - 34 * ph(t, 13, 16.4), 168, ph(t, 18.8, 27)) + Math.sin(t * 0.5) * 4, ay = K.waveY(X, B, t) + 10, sl = (K.waveY(X + 30, B, t) - K.waveY(X - 30, B, t)) / 60; K.ark(X, ay, 0.8, { lamp: 1, rot: Math.atan(sl) * 40 + Math.sin(t * 1.5) * 2 });
+      const lt = ph(t, 6, 8.4) * (1 - ph(t, 13, 15)); K.glow(X + 30, ay - 56, 180, "#FFC060", 0.3 + 0.24 * lt); if (lt > 0) { const [px, py] = at(t < 9.6 ? 0.4 : 0.7), lx = X + 62, ly = ay - 62, an = -Math.atan2(px - lx, py - 20 - ly) / Math.PI * 180, ln = Math.hypot(px - lx, py - 20 - ly) + 60; K.shafts(lx, ly, ln, [[an, 46], [an - 3, 28], [an + 3, 28]], "#FFD98A", 0.4 * lt); }
+      /* the mountain */
+      if (!gone) { K.spr("rock26", 176, 76, 300, 260, g => { const m = "M196 330 L206 262 L214 240 L230 236 L234 208 L246 204 L250 180 L266 174 L271 148 L282 142 L286 120 L296 112 L300 97 L314 94 L322 112 L336 126 L342 152 L360 172 L372 210 L396 236 L420 330 Z"; K.fill(m, K.lg(200, 0, 400, 0, [[0, K.c("#A79C92", 0, 1, 1.15)], [0.45, K.c("#857A72")], [1, K.c("#544C4A")]])); g.save(); g.clip(new Path2D(m)); K.fill("M306 90 L300 130 L314 168 L300 214 L318 262 L306 330 L430 330 L430 90 Z", K.c("#4A4346", 0, 0.62)); K.facets(196, 90, 420, 320, 90, 5, "#7E746C", 17); g.restore(); K.line("M214 240 L230 236 L234 208 L246 204 L250 180 L266 174 L271 148 L282 142 L286 120 L296 112 L300 97 L314 94", K.c("#E0D6CA", 0, 0.7), 1.3); });
+        const f = t < 9.6 ? lerp(0, 0.4, ph(t, 0.4, 5.2)) : lerp(0.4, 1, ph(t, 10, 13.6)), [px, py] = at(f), mv = (t > 0.5 && t < 5) || (t > 10.1 && t < 13.5), look = ph(t, 6, 6.6) * (1 - ph(t, 9.2, 9.7)), no = ph(t, 7.8, 8.2) * (1 - ph(t, 9.1, 9.5)); K.man(px, py + 1, 0.98, { robe: "#8A5A3E", cloth: "#D8C3A0", head: "turban", cape: "#5E3E30", noShadow: 1, dir: look > 0.5 ? -1 : 1, walk: mv ? f * 250 : undefined, lean: mv ? 16 : 0, arm1: mv ? [112 + 24 * Math.sin(f * 70), 14] : no > 0.1 ? [80, 30 + 24 * Math.sin(t * 7)] : t > 13.6 ? [30, 60] : undefined, arm2: mv ? [92 - 24 * Math.sin(f * 70), 20] : undefined, shake: no * Math.sin(t * 9) * 0.8, wind: 0.9 }); }
+      K.wave({ ...B, y: B.y + 8, p: 1.3 }); if (!gone) [0, 1].forEach(i => K.spray(210 + i * 170, top + 2, 30, (t * 0.55 + i * 0.5) % 1, i + Math.floor(t * 0.55 + i * 0.5) * 2)); K.glint(X, ay + 2, ay + 32, 30, "#FFC878", 0.3);
+      /* the great wave */
+      if (t > 13 && dn < 1) { const g = K.g, x = lerp(580, 262, ph(t, 13, 17.4)) - 40 * dn, h = 206 * ph(t, 13, 16.6) * (1 - dn), b = top + 30, y = b - h; g.beginPath(); g.moveTo(x - 250, 480); g.lineTo(x - 250, b); g.bezierCurveTo(x - 120, b - h * 0.02, x - 66, b - h * 0.35, x - 58, b - h * 0.62); g.bezierCurveTo(x - 60, y + h * 0.10, x - 96, y + h * 0.16, x - 112, y + h * 0.30); g.bezierCurveTo(x - 116, y + h * 0.06, x - 62, y - h * 0.08, x + 6, y); g.bezierCurveTo(x + 90, y + h * 0.10, x + 170, b - h * 0.42, x + 330, b); g.lineTo(x + 330, 480); g.closePath(); g.fillStyle = K.lg(0, y, 0, b + 60, [[0, K.c("#A9D2DC", 0, 1, 1.25)], [0.22, K.c("#6EA4B8")], [0.6, K.c("#3E6E88")], [1, K.c("#1D3C50")]]); g.fill();
+        g.lineCap = "round"; for (let i = 0; i < 9; i++) { const q = i / 9; g.beginPath(); g.moveTo(x - 52 + q * 190, y + h * (0.16 + q * 0.34)); g.quadraticCurveTo(x - 40 + q * 150, b - h * 0.3 + q * 8, x - 150 + q * 330, b + 6); g.strokeStyle = K.c("#D6EDF2", 0, 0.24); g.lineWidth = 2.2; g.stroke(); }
+        if (h > 20) { g.beginPath(); for (let i = 0; i <= 26; i++) { const q = i / 26, u = 1 - q, cx = u * u * u * (x - 112) + 3 * u * u * q * (x - 116) + 3 * u * q * q * (x - 62) + q * q * q * (x + 6), cy = u * u * u * (y + h * 0.3) + 3 * u * u * q * (y + h * 0.06) + 3 * u * q * q * (y - h * 0.08) + q * q * q * y, r = (3 + 5 * Math.abs(Math.sin(i * 2.3 + t * 3))) * Math.min(1, h / 90); g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, TAU); } for (let i = 1; i < 16; i++) { const cx = x + 6 + i * 11, cy = y + h * 0.0045 * i * i + 1, r = (5.4 - i * 0.28) * Math.min(1, h / 90) * (0.7 + 0.3 * Math.sin(i * 1.7 + t * 3)); g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, TAU); } g.fillStyle = K.c("#F6FBFC", 0, 0.96, 1.4); g.fill(); [0, 1, 2].forEach(i => K.spray(x - 96 + i * 44, y + h * 0.12, 44 * Math.min(1, h / 100), (t * 0.8 + i / 3) % 1, i + Math.floor(t * 0.8 + i / 3) * 3)); } }
+      K.wave({ y: top + 46, a: 26, k: 0.0138, v: -0.7, p: 3.2, c: "#3E6A82", c2: "#19384A", foam: 1 }); K.wave({ y: top + 96, a: 30, k: 0.0118, v: 0.75, p: 5, c: "#315A72", c2: "#112A3A", foam: 1.1 }); if (K.view[3] > 335) K.wave({ y: top + 156, a: 32, k: 0.0104, v: -0.7, p: 0, c: "#284C62", c2: "#0C1F2C", foam: 1.1 });
+      K.rain(0.85, 0.36, 1.1); K.flash(fg * 0.18); } }; } });
+
+  /* 27 'He is not one of your family': the storm grows quiet, the clouds open and moonlight falls on the sea */
+  S.push({ kind: "full", dur: 12, still: 12, cap: "Quran 11:45 to 47. Picture is illustrative.", alt: "The rain eases at night, the clouds open and moonlight falls on a calm sea around the Ark", build(K) {
+    return { near: 330, edge: 0.34, cam: t => [190, 150, lerp(336, 380, ph(t, 0, 11))], draw(t) {
+      const o = ph(t, 2, 10), cm = ph(t, 0, 8); K.light("dark", "moon", o); K.sky("dark", "night", o, 196); K.stars(230, 33, o, 190); K.milky(0.7 * o); K.moon(276, 62, 15, o); for (let i = 0; i < 12; i++) { const sd = i % 2 ? 1 : -1, r = i >> 1; K.cloud(262 + sd * (20 + r * 52 + o * 120) + Math.sin(t * 0.2 + i) * 4, 38 + (i % 4) * 24, 1.3 + (i % 3) * 0.25, 95 + i % 5, ["#A3B4D4", "#64759A", "#2C3858"], 0.95 * (1 - 0.35 * o)); }
+      const a = lerp(9, 2.6, cm); K.wave({ y: 192, a: a * 0.5, k: 0.04, v: 0.5, p: 0, c: "#6E92B0", c2: "#3E6284", foam: 0.12 }); K.glint(276, 194, 330, 58, "#E6F0FF", 0.62 * o);
+      const B = { y: 212, a, k: 0.024, v: 0.55, p: 1, c: "#4E769A", c2: "#28486A", foam: 0.3 }, y = K.waveY(140, B, t); K.wave({ ...B, y: 204, p: 3, c: "#5A82A4", c2: "#34587C" }); K.ark(140, y + 12, 0.96, { lamp: 0.95, rot: Math.sin(t * 0.9) * lerp(3, 1.1, cm) }); K.wave(B); K.glint(130, y + 10, y + 70, 90, "#FFC070", 0.42); K.glint(272, 218, 300, 44, "#EEF4FF", 0.6 * o);
+      K.wave({ y: 252, a: a * 1.1, k: 0.018, v: -0.5, p: 4, c: "#3E6488", c2: "#1D3A5A", foam: 0.3 }); K.glint(268, 260, 330, 40, "#EEF4FF", 0.4 * o); K.wave({ y: 304, a: a * 1.3, k: 0.0145, v: 0.5, p: 2, c: "#325676", c2: "#142C46", foam: 0.35 }); K.glint(262, 312, 420, 44, "#EEF4FF", 0.3 * o); K.rain(0.6 * (1 - ph(t, 2, 7)), 0.14); } }; } });
+
+  /* 28 After the flood: the rain stops, the water sinks, the Ark rests on Mount Judi and life begins again */
+  S.push({ kind: "full", dur: 32, still: 32, cap: "Quran 11:44, 11:48 and 37:79. Picture is illustrative.", alt: "The rain stops, the water sinks away and the Ark rests on Mount Judi; animals walk out, flowers open and new homes appear in the green valley", build(K) {
+    const X = 214, A = 0.86, RY = 190, L = [["elephant", 0.42], ["elephant", 0.38], ["giraffe", 0.42], ["giraffe", 0.39], ["camel", 0.46], ["camel", 0.42], ["lion", 0.5], ["lion", 0.46], ["zebra", 0.48], ["zebra", 0.45], ["sheep", 0.54], ["sheep", 0.5], ["tortoise", 0.8]], G = [30, 28, 26, 25, 27, 26, 24, 23, 25, 24, 16, 16, 12];
+    const RP = [[-140, 424], [-60, 372], [0, 326], [36, 296], [54, 284], [72, 260], [94, 246], [108, 226], [128, 211], [148, 199], [172, 191], [262, 190], [286, 198], [302, 213], [324, 225], [338, 246], [364, 266], [382, 290], [430, 328], [520, 380]], ridge = "M" + RP.map(q => q.join(" ")).join(" L"), judi = ridge + " L520 480 L-140 480 Z", shade = "M262 188 L254 232 L284 268 L268 320 L300 372 L290 480 L540 480 L540 380 L382 288 L300 200 Z";
+    const ry = x => { let i = 0; while (i < RP.length - 2 && x > RP[i + 1][0]) i++; return lerp(RP[i][1], RP[i + 1][1], cl((x - RP[i][0]) / (RP[i + 1][0] - RP[i][0]))); };
+    return { near: 292, edge: 0.14, cam: t => { const a = ph(t, 7, 12.5), b = ph(t, 17, 23); return [lerp(lerp(200, 186, a), 190, b), lerp(lerp(140, 176, a), 186, b), lerp(lerp(372, 296, a), 398, b)]; }, draw(t) {
+      const fine = ph(t, 1.4, 8), sink = ph(t, 3, 14.5), gr = ph(t, 14, 23), top = lerp(152, 440, Math.pow(sink, 1.35)); K.light("storm", "fresh", fine); K.sky("storm", "fresh", fine, 210); K.sun(316, lerp(150, 56, ph(t, 3, 14)), 15, "#FFEFB8", ph(t, 3, 6.4)); K.shafts(316, lerp(140, 56, ph(t, 3, 14)), 330, [[12, 26], [28, 30], [46, 30], [64, 26]], "#FFF4CC", 0.6 * ph(t, 4, 8) * (1 - 0.5 * ph(t, 14, 20)));
+      for (let i = 0; i < 9; i++) K.cloud(i * 58 - 60 + t * 3 + (i % 2 ? 1 : -1) * 330 * fine, 24 + (i % 3) * 20, 1.4 + (i % 2) * 0.3, 70 + i % 5, DARKC, 0.97 * (1 - ph(t, 4.4, 8.4))); K.clouds([[40, 54, 0.7, 3, 3], [260, 36, 0.8, 1, 2.6], [470, 66, 0.6, 2, 3]], null, 0.95 * ph(t, 6, 10));
+      K.peaks("a", 262, [[36, 100, 80, 80], [352, 106, 90, 90], [130, 84, 90, 80], [262, 80, 80, 90]], "#8CA0BC", 0.44, 0.22, 91); K.hill("v", { y: 286, b: [[20, 14, 80], [350, 18, 90]] }, "#B8A880", 0.16, 2); K.alpha(gr, () => K.hill("vg", { y: 286, b: [[20, 14, 80], [350, 18, 90]] }, "#A2CC74", 0.16, 3));
+      const back = { y: top - 8, a: lerp(9, 1.6, ph(t, 0, 9)), k: 0.026, v: 0.6, p: 1, c: "#7CB0C4", c2: "#3E7490", foam: 0.4 * (1 - sink) + 0.1 }; if (top < 430) K.wave(back);
+      /* Mount Judi */
+      K.spr("judi", -140, 180, 660, 300, g => { K.fill(judi, K.lg(60, 190, 330, 420, [[0, K.c("#CDB995", 0, 1, 1.1)], [0.5, K.c("#A8947A")], [1, K.c("#6E6254")]])); g.save(); g.clip(new Path2D(judi)); K.fill(shade, K.c("#5E564E", 0, 0.42)); K.alpha(0.6, () => K.facets(-120, 186, 520, 470, 300, 5, "#A08C70", 20)); g.restore(); K.line(ridge, K.c("#F4EAD0", 0, 0.8), 1.8); }, true);
+      K.alpha(gr, () => K.spr("judig", -140, 180, 660, 300, g => { K.fill(judi, K.lg(60, 190, 330, 420, [[0, K.c("#A9D070", 0, 1, 1.08)], [0.5, K.c("#82B455")], [1, K.c("#4E7E42")]])); g.save(); g.clip(new Path2D(judi)); K.fill(shade, K.c("#3E6A3E", 0, 0.35)); K.alpha(0.3, () => K.facets(-120, 200, 520, 470, 110, 5, "#6E9A4C", 20)); const r = rng(6); for (let i = 0; i < 900; i++) { const x = -130 + r() * 640, y = 194 + r() * 280, l = 2 + (y - 190) * 0.03; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 2, y - l); g.strokeStyle = K.c(r() > 0.5 ? "#C6E48A" : "#5E9444", 0, 0.6); g.lineWidth = 0.9; g.stroke(); } g.restore(); K.line(ridge, K.c("#E2F4A8", 0, 0.9), 1.6); }, true));
+      /* new homes, trees and fields: life begins again */
+      [[292, 268, 26, 20, 22.4, 1], [326, 288, 30, 23, 23.2, 2], [270, 300, 30, 23, 24, 6], [352, 316, 36, 28, 25, 3], [300, 326, 38, 29, 26, 4], [8, 336, 38, 29, 26.6, 5]].forEach(([x, y, w, h, a, sd]) => { grow(K, x, y, pop(lin(t, a, a + 1)), () => K.house(0, 0, w, h, { seed: sd, dome: sd % 2, awn: sd === 4 ? "#3E7D8C" : 0 })); K.dust(x + w / 2, y, w / 50, lin(t, a, a + 1.5), "#F6ECD0", 0.6); });
+      [[256, 282, 0.34, 1, 21], [394, 306, 0.6, 2, 22], [246, 330, 0.5, 4, 23], [60, 344, 0.6, 5, 24]].forEach(([x, y, s, sd, a]) => { const k = pop(lin(t, a, a + 2)); if (k > 0.02) K.tree(x, y, s * k, sd, 0.02, 0, sd === 4 ? "fruit" : 0); }); K.wheat("nw", 120, 226, 316, 4, 30, 15, ph(t, 22, 28), 0.4 * ph(t, 26, 31), 0.05);
+      const fy = K.waveY(X, back, t) + 21, ay = Math.min(RY + 2, fy), af = ay < RY + 1.5 ? 1 : 1 - ph(t, 7.6, 8.8), t1 = pop(lin(t, 18, 20.5)), t2 = pop(lin(t, 17, 19)); if (t1 > 0.02) K.tree(290, 206, 0.36 * t1, 2, 0, 0); if (t2 > 0.02) K.bush(142, 199, 0.5 * t2, 3);
+      K.shadow(X, RY + 2, 66, 0.3 * (1 - af)); const rk = ph(t, 11.6, 13.4); K.ark(X, ay, A, { rot: af * Math.sin(t * 1.2) * lerp(3.4, 1.2, ph(t, 0, 7)), ramp: rk > 0.02 ? 1 : 0, lamp: 0.9 * (1 - ph(t, 5, 10)) }); if (af > 0.02 && top < 214) K.wave({ ...back, y: back.y + 15, p: 1.8 });
+      const [x0, y0, x1, y1] = K.ramp(X, RY + 2, A, rk, 210);
+      /* the pairs walk down and away into the land */
+      const path = d => { const l = Math.hypot(x1 - x0, y1 - y0); if (d < l) return [lerp(x1, x0, d / l), lerp(y1, y0, d / l)]; const x = x0 - (d - l) * 0.80; return [x, Math.max(y0, ry(x) + 5)]; }; let of = 0; L.map(([k, s], i) => { const d = (t - 14) * 21 - of; of += G[i]; return [k, s, i, d]; }).reverse().forEach(([k, s, i, d]) => { if (d < -60 || d > 420) return; const [x, y] = d < 0 ? [x1 - d * 0.9, y1] : path(d), z = lerp(1, 1.45, cl((y - 206) / 120)); K.throughDoor(X, RY + 2, A, () => K.beast(k, x, y + 1, s * z, { dir: -1, walk: (d + 60) / s / 1.1, male: i % 2 === 0, k: i })); });
+      if (top < 440) { const f = { y: top + 22, a: lerp(12, 1.6, ph(t, 0, 9)), k: 0.0185, v: -0.55, p: 3, c: "#5E98B0", c2: "#2E6078", foam: 0.6 * (1 - sink) + 0.15 }; K.wave(f); K.wave({ ...f, y: top + 58, k: 0.0145, v: 0.6, p: 5, c: "#4E88A2", c2: "#24506A" }); K.glint(300, top + 26, top + 90, 60, "#FFF4C8", 0.6 * fine); }
+      for (let i = 0; i < 10; i++) { const a = 12.6 + i * 0.5, f = (t - a) / 9; if (f <= 0) continue; const sd = i % 2 ? 1 : -1, x = X + sd * (f < 1 ? f * 190 : 190 + (f - 1) * 60), y = lerp(RY - 100, 44 + (i * 13) % 50, ease(cl(f))) + Math.sin(t * 1.4 + i) * 5, xx = f < 1 ? x : ((x + 60) % 520 + 520) % 520 - 60; K.bird(xx, y, lerp(0.8, 1.2, cl(f)), i, ["#FFFFFF", "#5A7AA8", "#B4583A", "#F4EFE4"][i % 4], sd); }
+      K.flowers("f1", 120, 280, 214, 300, 50, 1.5, ph(t, 17, 24)); K.flowers("f2", 40, 380, 336, 430, 46, 2.4, ph(t, 18, 25)); K.rain(0.8 * (1 - ph(t, 0.8, 3.4)), 0.22); K.drift(14, 4, [0, 60, 380, 200], 9, 8, 1.7, "#FFE3EC", 0.8 * ph(t, 20, 25), 1); } }; } });
+
+
   window.STORY_SCENES = window.STORY_SCENES || {};
-  window.STORY_SCENES.nuh = scenes;
+  window.STORY_SCENES.nuh = S;
 })();
